@@ -90,6 +90,16 @@ SIEM et dans les exports de maintenance, construisez une image par borne,
 avec les mêmes clés, seul son nom changeant. Tenez la liste des bornes :
 nom, emplacement, profil, version de l'image.
 
+> [!NOTE]
+> Une **configuration de site** est prévue ([feuille de route](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)) :
+> une seule image pour tout le parc, et les valeurs de chaque site et de
+> chaque borne (nom, SIEM, serveur de mise à jour, réseau, NTP, écran
+> tactile) dans un fichier signé avec la clé de mise à jour, installé depuis
+> une clé USB ou depuis le serveur de mise à jour, pour une seule borne. Ce
+> qui protège la borne (bac à sable, politique de verdict, moteurs, clés de
+> confiance, pare-feu) reste dans l'image. D'ici là, ces valeurs font partie
+> de l'image.
+
 ## Clés et rôles { #keys-and-roles }
 
 | Rôle | Détient | Fait |
@@ -210,7 +220,10 @@ Sur l'ordinateur de construction, pour chaque borne (voir
    `--profile online`.
 4. Gardez la configuration de chaque borne hors de l'image (un dépôt privé,
    par exemple) : la prochaine image de cette borne se construit à partir
-   d'elle.
+   d'elle. Séparez ce qui est commun au parc de ce qui est propre à une
+   borne ou à un site (nom, SIEM, serveur de mise à jour, réseau, règle de
+   l'écran tactile) : ces valeurs formeront sa
+   [configuration de site](#how-many-kiosks).
 
 La version de l'image est l'heure de sa construction : chaque mise à jour
 de l'image doit être plus récente que celle installée

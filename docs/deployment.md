@@ -81,6 +81,15 @@ of the image. To tell the kiosks apart in the SIEM and in the maintenance
 exports, build one image per kiosk, with the same keys and only its name
 changing. Keep the list of the kiosks: name, place, profile, image version.
 
+> [!NOTE]
+> A **site configuration** is planned ([roadmap](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)): one
+> image for the whole fleet, and the values of each site and kiosk (name,
+> SIEM, update server, network, NTP, touchscreen) in a file signed with the
+> update key, installed from a USB key or from the update server, for one
+> kiosk only. What protects the kiosk (sandbox, verdict policy, engines,
+> trusted keys, firewall) stays in the image. Until then, these values are
+> part of the image.
+
 ## Keys and roles
 
 | Role | Holds | Does |
@@ -191,6 +200,9 @@ On the build computer, for each kiosk (see [Building the image](build.md)):
    `--profile online`.
 4. Keep the configuration of each kiosk outside the image (a private
    repository, for instance): the next image of that kiosk is built from it.
+   Keep apart what is common to the fleet and what belongs to one kiosk or
+   one site (name, SIEM, update server, network, touchscreen rule): these
+   values will make its [site configuration](#how-many-kiosks).
 
 The image version is the time of the build: every image update must be
 newer than the installed one ([System updates](update.md)).

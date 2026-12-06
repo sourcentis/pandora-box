@@ -25,7 +25,9 @@ The open tasks of the phases below, by priority.
 
 **2. Fleet management**
 
-1. Update server: one image per kiosk identifier, checked at boot and every hour (phase 5)
+1. Kiosk identifier, drawn at the first boot (phase 5)
+2. Signed site configuration: one image for the whole fleet, the values of each site and kiosk outside the image (phase 5)
+3. Update server: one image for the fleet, one site configuration per kiosk identifier, checked at boot and every hour (phase 5)
 
 **3. Later**
 
@@ -256,26 +258,66 @@ The kiosk draws a graphical interface on its touch screen: waiting for a key, sc
 - [x] Inbound file transfer station: copy the clean files of a key to a server ([docs/airgap.md](docs/airgap.md))
 - [x] Outbound file transfer station: copy the clean files waiting on a server to a key
 - [x] Statistics dashboard (devices scanned, detections): in the SIEM ([docs/siem.md](docs/siem.md#dashboards))
+- [ ] Signed site configuration, below
 - [ ] Centralized distribution of signed updates: the update server, below
 - [ ] ~~Printed or exported scan receipt for the user~~ *(not retained)*
 - [ ] ~~Optional central server: kiosk inventory, reports, signature status~~ *(not retained)*
 
+### Kiosk identifier
+
+Each kiosk needs an identifier of its own: to receive its site configuration and its updates, and to be told apart in the logs. The host name of the image, `pandora-box`, is the same on every kiosk, and `kiosk.name` is part of the image: today, distinct names mean one image per kiosk.
+
+- [ ] Kiosk identifier (uid): 128 random bits, drawn by the kiosk at its first boot and kept on the data partition, like the key of the kiosk; never changed afterwards
+- [ ] The uid is named in every log entry, in the maintenance export, and shown on the screen while the kiosk has no site configuration, to be written in the fleet inventory at the installation
+
+### Site configuration
+
+The configuration is part of the read-only image: every value of an organization (address of the SIEM, update server, NTP servers, name of the kiosk) means building an image, and every kiosk its own. The site configuration takes these values out of the image, without weakening it: what protects the kiosk stays in the image, only what describes its site is configured, and only by a signed, versioned file, installed and verified like a signature set.
+
+What stays in the image, and what the site configuration may set:
+
+| In the image only | In the site configuration |
+|---|---|
+| `scan.sandbox`, `scan.on_error`, `scan.suspicious`, the engines enabled | `kiosk.name`, `display.language`, `display.return_seconds` |
+| `signatures.keys`, `signatures.verify`, every path | `[siem]`: host, port, transport, format, facility, and its certificate authorities as a file of the configuration |
+| `kiosk.fake_scan`, `device.auto_mount`, `device.fuse` | `[updates]`: `url`, `image_url`, `proxy`, `mirrors` |
+| Firewall, USBGuard policy, kernel settings | `[airgap]`: host, port, user, path, protocol, and the host keys of the server as a file |
+| Trusted keys | Network: DHCP or a fixed address, gateway, DNS servers, NTP servers |
+| | Touchscreen or mouse: its USB identifiers, serial number and port, never a free USBGuard rule |
+| | `[limits]`, `[policy]`: only stricter than the image |
+
+Tasks:
+
+- [ ] Allowlist in the code: a site configuration that sets any other key, or a value the image does not allow, is refused as a whole
+- [ ] Format: a `pandora-box-config/` folder, `site.toml` and its files (certificate authorities of the SIEM, host keys of the airgap server), with a manifest signed with the update key (format of the signature sets, content `config`): never with the signature key that signs sets unattended, a configuration decides where the logs and the files of the users go
+- [ ] The configuration names the uid of its kiosk: a kiosk refuses the configuration of another one, even validly signed
+- [ ] Newer serial only: an older configuration, even validly signed, is refused
+- [ ] Installed in `/var/lib/pandora-box/config/` with an atomic switch, the previous one kept; verified again at each start (the data partition is not protected by dm-verity): a configuration that fails falls back to the configuration of the image, and is reported (`config_refused`)
+- [ ] The kiosk merges the configuration of the image and the site configuration; `pandora-box --check-config` checks both
+- [ ] A generator at boot writes the system files from the validated values only, never from text copied as is: `/run/systemd/network/`, `/run/systemd/timesyncd.conf.d/`, the rule of the touchscreen for USBGuard
+- [ ] Configuration device: `pandora-box-config/` on a USB key, handled after a maintenance request and before a signature set and an image update; the device is not scanned
+- [ ] Secrets (abuse.ch Auth-Key, SSH key of a station) encrypted for one kiosk: the kiosk draws an X25519 key pair at its first boot and gives its public key in the maintenance export; the secrets never travel in clear on a USB key. On the disk, without a TPM, they stay as readable as in the image today
+- [ ] Traceability: the active configuration, without its secrets, and its serial in the maintenance export; `config_installed`, `config_refused` events, sent to the SIEM
+- [ ] Tool to prepare and sign the configuration of a kiosk from the fleet inventory
+- [ ] Test in the virtual machine: configuration installed, refused for another uid, older serial refused, modified file on the data partition refused at boot
+- [ ] Documentation: configuration, deployment guide (one image for the fleet), threat model
+
+Open question: a kiosk installed from the release image of the project only trusts the update key of the project, which does not sign the configuration of an organization. Enrolling a key of the organization at the installation would store it on the data partition, trusted on first use: whoever reaches the disk could replace it, and send the logs or the files of the users to their own servers. Not retained for now: an organization builds its image with its own keys.
+
 ### Update server
 
-An organization of about a hundred kiosks publishes their updates on its own server. Each image has a unique identifier (uid), and the server holds one image per uid, ready to install, and the signature set shared by every kiosk. A kiosk checks for a newer image of its uid, and for newer signatures, at boot and then every hour; it downloads either or both. Most of the chain exists: the online image update (`updates.image_url`: signed manifest, newer version only, download as an unprivileged user, installation without network, restart when idle, A/B with rollback) and the published signature set (`updates.url`). What is missing:
+An organization of about a hundred kiosks publishes their updates on its own server. With the [site configuration](#site-configuration), every kiosk runs the same image: the server holds one image update for the fleet, one site configuration per kiosk uid, and the signature set shared by every kiosk. A kiosk checks for a newer image, configuration or signature set at boot and then every hour, and downloads what changed. Most of the chain exists: the online image update (`updates.image_url`: signed manifest, newer version only, download as an unprivileged user, installation without network, restart when idle, A/B with rollback) and the published signature set (`updates.url`). What is missing:
 
-- [ ] Image uid: 128 random bits, chosen by the fleet inventory, kept in the image (read-only), named in every log entry and in the maintenance export
-- [ ] Fleet inventory (uid, kiosk name, profile, configuration and theme of each image), and build of every image of the fleet with one PIN of the YubiKey, from a common base build: only the configuration differs
-- [ ] Tree of the update server, built by the fleet tool: `<uid>/` (image update of that uid) and `signatures/` (shared set); a static HTTPS server, no code on the server
-- [ ] The signed manifest of an image update names its uid: a kiosk refuses the image of another uid, even validly signed and newer
-- [ ] `updates.server` in the configuration: the kiosk derives the folder of its image and of the signatures from it and from its uid
+- [ ] Fleet inventory: uid, name, place and site configuration of each kiosk; one image for the fleet, built and signed with one PIN of the YubiKey
+- [ ] Tree of the update server, built by the fleet tool: `image/` (image update of the fleet, or of a ring of the rollout), `<uid>/` (site configuration of that kiosk) and `signatures/` (shared set); a static HTTPS server, no code on the server
+- [ ] `updates.server` in the site configuration: the kiosk derives the folders of its image, of its configuration and of the signatures from it and from its uid
 - [ ] Check at boot (once the network and the time are there) and every hour, with a random delay; only the manifests are downloaded when nothing changed
 - [ ] A version that failed to boot (rollback) is not installed again: the kiosk waits for a newer one
 - [ ] Interrupted downloads resumed (HTTP range): an image update is about 215 MB
-- [ ] A signature key separate from the update key, which the kiosk only trusts for signature sets: the publication host signs the sets unattended, the update key stays offline for the image updates and maintenance requests
-- [ ] Gradual rollout: an image is published to a few pilot uids first, then to the others
-- [ ] Events and SIEM dashboard of the fleet: uid, image version and signature serial of each kiosk, updates found, installed, refused or rolled back
-- [ ] Test in the virtual machine: an update server in a container, two uids, a refused image of another uid, a rollback not installed again
+- [ ] A signature key separate from the update key, which the kiosk only trusts for signature sets: the publication host signs the sets unattended, the update key stays offline for the image updates, the site configurations and the maintenance requests
+- [ ] Gradual rollout: an image is published to a few pilot kiosks first (a ring named in their site configuration), then to the others
+- [ ] Events and SIEM dashboard of the fleet: uid, image version, configuration serial and signature serial of each kiosk, updates found, installed, refused or rolled back
+- [ ] Test in the virtual machine: an update server in a container, two uids, a configuration of another uid refused, a rollback not installed again
 - [ ] Guide: deploying the update server and adding a kiosk to the fleet
 
 ## Phase 6 — Assurance and compliance
