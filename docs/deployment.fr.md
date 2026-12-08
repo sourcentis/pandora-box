@@ -59,6 +59,12 @@ maintenance. La suite de cette page le suppose.
 > | Alimentation | éteinte à 20 h, allumée à 6 h du lundi au vendredi | toujours allumée |
 > | Nouvelle version de l'image | démarrée au prochain allumage | démarrée quand la borne est inactive, entre deux clés |
 >
+> Leur configuration est celle du projet : une image publiée n'accepte
+> jamais de configuration de site (plus bas), car sa clé de mise à jour est
+> celle du projet. Une organisation qui a besoin de ses propres valeurs (nom
+> de chaque borne, SIEM, serveur de mise à jour, réseau, NTP) construit sa
+> propre image, avec ses propres clés.
+>
 > D'ici là, l'image publiée n'a pas de réseau et a la configuration par
 > défaut du projet.
 
@@ -114,14 +120,32 @@ changeant. Tenez la liste des bornes : identifiant, nom, emplacement,
 profil, version de l'image.
 
 > [!NOTE]
-> Une **configuration de site** est prévue ([feuille de route](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)) :
-> une seule image pour tout le parc, et les valeurs de chaque site et de
-> chaque borne (nom, SIEM, serveur de mise à jour, réseau, NTP, écran
-> tactile) dans un fichier signé avec la clé de mise à jour, installé depuis
-> une clé USB ou depuis le serveur de mise à jour, pour une seule borne. Ce
-> qui protège la borne (bac à sable, politique de verdict, moteurs, clés de
-> confiance, pare-feu) reste dans l'image. D'ici là, ces valeurs font partie
-> de l'image.
+> Une **configuration de site** est prévue ([feuille de route](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)),
+> pour l'image d'une organisation uniquement : une seule image pour tout son
+> parc, et les valeurs de chaque borne (nom, SIEM, serveur de mise à jour,
+> réseau, NTP, écran tactile) hors de l'image. Ce qui protège la borne (bac
+> à sable, politique de verdict, moteurs, clés de confiance, pare-feu) et
+> les secrets restent dans l'image.
+>
+> - Les configurations du parc sont préparées depuis son inventaire et
+>   signées ensemble avec la clé de mise à jour de l'organisation : le PIN
+>   de la YubiKey est saisi une seule fois. Chaque configuration nomme
+>   l'identifiant de sa borne, qui ne prend que la sienne.
+> - Elle s'installe depuis une clé USB (`pandora-box-config/`, non
+>   analysée), ou depuis le serveur de mise à jour ; la borne redémarre une
+>   fois inactive pour l'appliquer. Elle n'expire pas, une configuration de
+>   numéro de série plus récent la remplace, et une configuration vide
+>   ramène la borne à la configuration de son image.
+> - Une configuration modifiée sur le disque est refusée au démarrage : la
+>   borne fonctionne avec la configuration de son image, l'affiche à l'écran
+>   et journalise `config_refused`. Donnez à l'image une configuration qui
+>   fonctionne seule (au moins le SIEM), pour que cet événement vous
+>   parvienne.
+> - Une borne dont la partition de données est effacée tire un nouvel
+>   identifiant : sa configuration doit être signée de nouveau pour elle.
+>
+> Les images publiées par le projet n'acceptent jamais de configuration de
+> site. D'ici là, ces valeurs font partie de l'image.
 
 ## Clés et rôles { #keys-and-roles }
 

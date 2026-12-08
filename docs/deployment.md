@@ -54,6 +54,11 @@ maintenance requests. The rest of this page assumes it.
 > | Power | off at 20:00, on at 06:00 from Monday to Friday | always on |
 > | New image version | started at the next power on | started when idle, between two keys |
 >
+> Their configuration is that of the project: a published image never
+> accepts a site configuration (below), as its update key is that of the
+> project. An organization that needs its own values (name of each kiosk,
+> SIEM, update server, network, NTP) builds its own image, with its own keys.
+>
 > Until then, the release image has no network and the default
 > configuration of the project.
 
@@ -105,13 +110,29 @@ its name changing. Keep the list of the kiosks: identifier, name, place,
 profile, image version.
 
 > [!NOTE]
-> A **site configuration** is planned ([roadmap](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)): one
-> image for the whole fleet, and the values of each site and kiosk (name,
-> SIEM, update server, network, NTP, touchscreen) in a file signed with the
-> update key, installed from a USB key or from the update server, for one
-> kiosk only. What protects the kiosk (sandbox, verdict policy, engines,
-> trusted keys, firewall) stays in the image. Until then, these values are
-> part of the image.
+> A **site configuration** is planned ([roadmap](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)), for
+> the image of an organization only: one image for its whole fleet, and the
+> values of each kiosk (name, SIEM, update server, network, NTP,
+> touchscreen) outside the image. What protects the kiosk (sandbox, verdict
+> policy, engines, trusted keys, firewall) and the secrets stay in the image.
+>
+> - The configurations of the fleet are prepared from its inventory and
+>   signed together with the update key of the organization: the PIN of the
+>   YubiKey is typed once. Each configuration names the identifier of its
+>   kiosk, which takes only its own.
+> - It is installed from a USB key (`pandora-box-config/`, not scanned), or
+>   from the update server; the kiosk restarts once idle to apply it. It
+>   does not expire, a configuration with a newer serial replaces it, and an
+>   empty one brings the kiosk back to the configuration of its image.
+> - A configuration modified on the disk is refused at boot: the kiosk runs
+>   with the configuration of its image, shows it on its screen and logs
+>   `config_refused`. Give the image a configuration that still works on its
+>   own (at least the SIEM), so that this event reaches you.
+> - A kiosk whose data partition is wiped draws a new identifier: its
+>   configuration must be signed again for it.
+>
+> The published images of the project never accept a site configuration.
+> Until then, these values are part of the image.
 
 ## Keys and roles
 
