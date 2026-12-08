@@ -1801,6 +1801,52 @@ lui faut sa propre règle d'écran tactile, le nom de chaque borne, souvent
 son thème et le profil <code>online</code>, et une clé de mise à jour qu'il détient
 lui-même, pour signer ses jeux de signatures et ses demandes de
 maintenance. La suite de cette page le suppose.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Deux <strong>images publiées</strong> sont prévues (<a href="https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#published-images-and-default-configuration">feuille de route</a>),
+qui fonctionnent sans aucune configuration : branchée sur un réseau
+filaire, une borne obtient son adresse par DHCP et met à jour ses
+signatures et son image depuis <code>https://pandora-box.sourcentis.com</code> ; sans
+réseau, elle analyse toujours avec des clés de mise à jour des signatures.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Image française</th>
+<th>Image internationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Langue</td>
+<td>Français</td>
+<td>Anglais</td>
+</tr>
+<tr>
+<td>NTP (après les serveurs donnés par le DHCP)</td>
+<td><code>fr.pool.ntp.org</code></td>
+<td><code>pool.ntp.org</code></td>
+</tr>
+<tr>
+<td>Fuseau horaire</td>
+<td><code>Europe/Paris</code></td>
+<td>aucun (UTC)</td>
+</tr>
+<tr>
+<td>Alimentation</td>
+<td>éteinte à 20 h, allumée à 6 h du lundi au vendredi</td>
+<td>toujours allumée</td>
+</tr>
+<tr>
+<td>Nouvelle version de l'image</td>
+<td>démarrée au prochain allumage</td>
+<td>démarrée quand la borne est inactive, entre deux clés</td>
+</tr>
+</tbody>
+</table>
+<p>D'ici là, l'image publiée n'a pas de réseau et a la configuration par
+défaut du projet.</p>
+</div>
 <p>Une borne installée avec certaines clés n'accepte que les mises à jour
 signées avec elles. Changer de clés impose d'écrire une nouvelle image sur
 son disque (<a href="../install/">Installation initiale</a>).</p>
@@ -1966,7 +2012,9 @@ d'abord sur une borne pilote.</p>
   BIOS quand il le permet
   (<a href="../install/#devices-and-advanced-settings">Installation initiale</a>).</li>
 <li>Une prise de courant ; la borne redémarre seule après une coupure de
-  courant (réglage <em>After Power Loss</em> du BIOS).</li>
+  courant (réglage <em>After Power Loss</em> du BIOS). L'image française prévue
+  s'éteint à 20 h et se rallume à 6 h les jours de semaine : l'alarme de
+  réveil du BIOS doit alors être autorisée.</li>
 <li>Pour une borne en ligne, une prise réseau filaire dans un segment réseau
   dédié (VLAN), sans accès aux réseaux internes.</li>
 <li>La procédure des utilisateurs affichée à côté de la borne : voir

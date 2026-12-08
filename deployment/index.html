@@ -1796,6 +1796,52 @@ maintenance requests it accepts.</p>
 touchscreen rule, the name of each kiosk, often its theme and the profile
 <code>online</code>, and an update key it holds itself, to sign its signature sets and
 maintenance requests. The rest of this page assumes it.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Two <strong>published images</strong> are planned (<a href="https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#published-images-and-default-configuration">roadmap</a>), that
+work without any configuration: plugged into a wired network, a kiosk
+gets its address by DHCP and updates its signatures and its image from
+<code>https://pandora-box.sourcentis.com</code>; without network, it still scans with
+signature update devices.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>French image</th>
+<th>International image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>French</td>
+<td>English</td>
+</tr>
+<tr>
+<td>NTP (after the servers given by DHCP)</td>
+<td><code>fr.pool.ntp.org</code></td>
+<td><code>pool.ntp.org</code></td>
+</tr>
+<tr>
+<td>Time zone</td>
+<td><code>Europe/Paris</code></td>
+<td>none (UTC)</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>off at 20:00, on at 06:00 from Monday to Friday</td>
+<td>always on</td>
+</tr>
+<tr>
+<td>New image version</td>
+<td>started at the next power on</td>
+<td>started when idle, between two keys</td>
+</tr>
+</tbody>
+</table>
+<p>Until then, the release image has no network and the default
+configuration of the project.</p>
+</div>
 <p>A kiosk installed with some keys only accepts the updates signed with them.
 Changing keys means writing a new image to its disk
 (<a href="../install/">Initial installation</a>).</p>
@@ -1949,7 +1995,9 @@ touchscreen, the disk controller in the initrd. Test it in a pilot first.</p>
   and the power button. Disable the unused USB ports in the BIOS when it
   allows it (<a href="../install/#devices-and-advanced-settings">Initial installation</a>).</li>
 <li>A power outlet; the kiosk starts again by itself after a power failure
-  (BIOS setting <em>After Power Loss</em>).</li>
+  (BIOS setting <em>After Power Loss</em>). The planned French image powers off at
+  20:00 and on at 06:00 on weekdays: the wake alarm of the BIOS must then
+  be allowed.</li>
 <li>For an online kiosk, a wired network outlet in a dedicated network segment
   (VLAN), without access to the internal networks.</li>
 <li>The user procedure displayed next to the kiosk: see <a href="#users">Users</a>.</li>
