@@ -422,26 +422,38 @@ class WorkerPool:
         now = time.monotonic()
         deadline = min(file.deadline, now + self._timeout(name) + self.engine_grace)
         task = _Task(self._next_task, file, name, now, deadline)
-        try:
+        with contextlib.ExitStack() as stack:
+            fd = None
             if content:
-                with open_entry(root, file.entry) as fd:
-                    worker.conn.send(("scan", task.task_id, file.info))
-                    send_handle(worker.conn, fd, worker.process.pid)
-            else:
+                # A file that cannot be opened again (changed, or its
+                # filesystem driver stopped) is an error of the engine: a new
+                # worker would not open it either
+                try:
+                    fd = stack.enter_context(open_entry(root, file.entry))
+                except UnsafeFileError as ex:
+                    self._unreadable(file, name, str(ex))
+                    return
+                except OSError as ex:
+                    self._unreadable(file, name, f"cannot read: {ex.strerror or ex}")
+                    return
+            try:
                 worker.conn.send(("scan", task.task_id, file.info))
-        except UnsafeFileError as ex:
-            file.results[name] = EngineResult(name, Verdict.ERROR, error=str(ex))
-            file.pending.remove(name)
-            return
-        except OSError:
-            # The worker died while idle (or the file cannot be opened again):
-            # the engine is asked again with a new worker
-            self._kill(worker)
-            self._restart(worker)
-            return
+                if fd is not None:
+                    send_handle(worker.conn, fd, worker.process.pid)
+            except OSError:
+                # The worker died while idle: the engine is asked again with
+                # a new worker
+                self._kill(worker)
+                self._restart(worker)
+                return
         file.pending.remove(name)
         worker.state = _State.BUSY
         worker.task = task
+
+    @staticmethod
+    def _unreadable(file: _File, name: str, reason: str) -> None:
+        file.results[name] = EngineResult(name, Verdict.ERROR, error=reason)
+        file.pending.remove(name)
 
     def _done(self, file: _File) -> bool:
         """Every engine has answered for the file (none pending or running)."""

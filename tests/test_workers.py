@@ -1,13 +1,18 @@
 from __future__ import annotations
 
+import contextlib
+import errno
 import hashlib
+import os
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+from pandora_box import inventory, workers
 from pandora_box.engines import EngineError, EngineKind, EngineSpec, FakeEngine, Verdict
-from pandora_box.inventory import take_inventory
+from pandora_box.inventory import Entry, take_inventory
 from pandora_box.pipeline import PipelineOptions
 from pandora_box.results import FileResult
 from pandora_box.workers import WorkerPool, auto_workers
@@ -193,6 +198,31 @@ def test_unsafe_file_is_not_passed_to_a_worker(tmp_path: Path) -> None:
     assert result.verdict is Verdict.ERROR
     # Replaced (new inode) or, when the inode is reused, a new size
     assert result.detail.endswith("since the inventory")
+
+
+def test_file_unreadable_once_hashed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The filesystem driver dies after the hash: an error, not a worker restart loop."""
+    make_files(tmp_path, ["a.txt"])
+    original = inventory.open_entry
+    calls = 0
+
+    @contextlib.contextmanager
+    def failing(root: Path, entry: Entry) -> Iterator[int]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:  # hashed by the kiosk
+            with original(root, entry) as fd:
+                yield fd
+            return
+        assert calls < 5, "the file is opened again and again"
+        raise OSError(errno.ENOTCONN, os.strerror(errno.ENOTCONN))
+
+    monkeypatch.setattr(workers, "open_entry", failing)
+    with started_pool(FAKE) as pool:
+        result = run(pool, tmp_path)["a.txt"]
+        assert pool.restarts == 0
+    assert result.verdict is Verdict.ERROR
+    assert "Transport endpoint is not connected" in result.detail
 
 
 @pytest.mark.parametrize("skip", [False, True])
