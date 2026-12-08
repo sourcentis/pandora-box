@@ -845,6 +845,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#identifier-of-the-kiosk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifier of the kiosk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#maintenance-device" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1315,6 +1326,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#identifier-of-the-kiosk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifier of the kiosk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#maintenance-device" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1397,7 +1419,7 @@ with a signed <strong>maintenance device</strong>, or sent as they are logged to
 by an online kiosk.</p>
 <h2 id="in-short">In short<a class="headerlink" href="#in-short" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w">            </span><span class="c1"># any kiosk</span>
-image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># only kiosk.name = kiosk-1</span>
+image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># only kiosk.name = kiosk-1, or its identifier</span>
 </code></pre></div>
 <p>Insert the key into the kiosk: it writes its logs to
 <code>pandora-box-maintenance/&lt;kiosk&gt;-&lt;date&gt;/</code> and ejects the key.</p>
@@ -1445,16 +1467,32 @@ image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</s
 </tbody>
 </table>
 <p>Every entry of the kiosk log holds <code>timestamp</code>, <code>level</code>, <code>kiosk</code>
-(<code>kiosk.name</code>) and <code>event</code>, then the fields of the event. The level is set
+(<code>kiosk.name</code>), <code>kiosk_id</code> (the <a href="#identifier-of-the-kiosk">identifier of the kiosk</a>)
+and <code>event</code>, then the fields of the event. The level is set
 by <code>logging.level</code> (<code>INFO</code> by default). logrotate moves the log file every
 month and keeps 12 months, compressed.</p>
 <p>Everything is on the data partition (<code>/var</code>), kept across reboots and image
 updates.</p>
+<h2 id="identifier-of-the-kiosk">Identifier of the kiosk<a class="headerlink" href="#identifier-of-the-kiosk" title="Permanent link">&para;</a></h2>
+<p>Each kiosk has an identifier of its own: 128 random bits, 32 hexadecimal
+digits, drawn the first time it starts (<code>pandora-box-id.service</code>) and kept on
+the data partition, in <code>/var/lib/pandora-box-kiosk/id</code> (<code>kiosk.id_file</code>). It
+tells the kiosks apart in their logs (<code>kiosk_id</code>), their scan reports
+(<code>kiosk.id</code>) and their maintenance exports (<code>kiosk.txt</code>), and will name the
+kiosk to its update server. It is not a secret: the waiting screen shows it,
+in groups of 8 digits, to write it in the list of the kiosks at the
+installation.</p>
+<p>Without <code>kiosk.name</code> in the configuration, the kiosk is named after it:
+<code>pandora-box-</code> and its first 8 digits, e.g. <code>pandora-box-3f9ce1a7</code>.</p>
+<p>The identifier is never changed afterwards: it survives reboots and image
+updates. Only a lost or damaged file, or a new installation, gives the
+kiosk a new one (<code>kiosk_id_created</code>, with <code>replaced</code> when the file was
+damaged).</p>
 <h2 id="maintenance-device">Maintenance device<a class="headerlink" href="#maintenance-device" title="Permanent link">&para;</a></h2>
 <p>A maintenance device brings the logs of a kiosk back without taking its disk
 out. On the computer that holds the update key, with a USB key mounted:</p>
 <div class="highlight"><pre><span></span><code>image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w">            </span><span class="c1"># any kiosk</span>
-image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># only kiosk.name = kiosk-1</span>
+image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># only kiosk.name = kiosk-1, or its identifier</span>
 </code></pre></div>
 <p>writes <code>pandora-box-maintenance/</code> on the key: a request signed with the
 update key, valid 7 days. Inserted into the kiosk, even one without
@@ -1509,6 +1547,10 @@ its logs to <code>pandora-box-maintenance/&lt;kiosk&gt;-&lt;date&gt;/</code> and
 <td><code>signatures.txt</code></td>
 <td>Installed signature set</td>
 </tr>
+<tr>
+<td><code>kiosk.txt</code></td>
+<td>Name and <a href="#identifier-of-the-kiosk">identifier</a> of the kiosk</td>
+</tr>
 </tbody>
 </table>
 <p>Nothing changes on the kiosk, and the export holds no key, credential or
@@ -1547,6 +1589,14 @@ comes last as it restarts the kiosk.</p>
 <tr>
 <td><code>maintenance_refused</code></td>
 <td>Maintenance request refused</td>
+</tr>
+<tr>
+<td><code>kiosk_id_created</code></td>
+<td><a href="#identifier-of-the-kiosk">Identifier of the kiosk</a> drawn: first start, or <code>replaced</code> when its file was damaged</td>
+</tr>
+<tr>
+<td><code>kiosk_id_unavailable</code></td>
+<td>Identifier of the kiosk neither read nor drawn: the log entries have none</td>
 </tr>
 <tr>
 <td><code>device_suspicious_behavior</code></td>

@@ -1585,9 +1585,9 @@ RFC 6587), as syslog over TLS requires.</p>
 one per datagram over UDP. This suits receivers of JSON lines (Logstash
 <code>json_lines</code>, Fluent Bit, Vector) and SIEMs that decode the JSON of a raw
 message.</p>
-<p>Every entry holds <code>timestamp</code>, <code>level</code>, <code>kiosk</code> and <code>event</code>, then the fields
-of the event. The timestamps come from the clock of the kiosk, synchronized
-by NTP in the profile <code>online</code> (<a href="../build/#time">Time</a>).</p>
+<p>Every entry holds <code>timestamp</code>, <code>level</code>, <code>kiosk</code>, <code>kiosk_id</code> and <code>event</code>,
+then the fields of the event. The timestamps come from the clock of the
+kiosk, synchronized by NTP in the profile <code>online</code> (<a href="../build/#time">Time</a>).</p>
 <h2 id="dashboards">Dashboards<a class="headerlink" href="#dashboards" title="Permanent link">&para;</a></h2>
 <p>The statistics of a fleet of kiosks (keys scanned, verdicts, detections,
 cleanings, state of the signatures) are computed by the SIEM from the
@@ -1648,7 +1648,8 @@ syslog message.</p>
 </tr>
 </tbody>
 </table>
-<p>Every entry also holds <code>timestamp</code> and <code>kiosk</code> (<code>kiosk.name</code>). <code>report_id</code>
+<p>Every entry also holds <code>timestamp</code>, <code>kiosk</code> (<code>kiosk.name</code>) and <code>kiosk_id</code>
+(<a href="../logs/#identifier-of-the-kiosk">identifier of the kiosk</a>). <code>report_id</code>
 ties the events of a key together, and to its scan report. <code>device_verdict</code>
 never holds a name of a file; <code>file_scanned</code> and <code>device_inserted</code> hold the
 names of the files and the label and serial number of the key,

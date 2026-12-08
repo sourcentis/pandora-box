@@ -1910,13 +1910,18 @@ serveur joignable en SSH, et ses secrets dans l'image.</p>
 un réseau isolé ou en sortir : les utilisateurs ne branchent alors jamais
 leurs clés sur un poste de ce réseau.</p>
 <h3 id="how-many-kiosks">Combien de bornes<a class="headerlink" href="#how-many-kiosks" title="Permanent link">&para;</a></h3>
-<p>Chaque borne se nomme dans ses journaux et ses messages SIEM avec
-<code>kiosk.name</code> (<a href="../configuration/">Configuration</a>). Ce réglage fait partie de
-la configuration, donc de l'image : sans lui, toutes les bornes s'appellent
-<code>pandora-box</code>, le nom d'hôte de l'image. Pour distinguer les bornes dans le
-SIEM et dans les exports de maintenance, construisez une image par borne,
-avec les mêmes clés, seul son nom changeant. Tenez la liste des bornes :
-nom, emplacement, profil, version de l'image.</p>
+<p>Chaque borne tire son propre <strong>identifiant</strong> à son premier démarrage : 32
+chiffres hexadécimaux, affichés sur son écran d'attente, et présents dans
+chaque entrée de journal, rapport d'analyse et export de maintenance
+(<a href="../logs/#identifier-of-the-kiosk">Identifiant de la borne</a>). Son nom dans
+les journaux et les messages SIEM est <code>kiosk.name</code>
+(<a href="../configuration/">Configuration</a>) ou, sans lui, <code>pandora-box-</code> et les 8
+premiers chiffres de son identifiant : les bornes d'une même image se
+distinguent sans aucun réglage. <code>kiosk.name</code> fait partie de la
+configuration, donc de l'image : un nom lisible par borne (<code>accueil-1</code>)
+demande encore une image par borne, avec les mêmes clés, seul son nom
+changeant. Tenez la liste des bornes : identifiant, nom, emplacement,
+profil, version de l'image.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Une <strong>configuration de site</strong> est prévue (<a href="https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration">feuille de route</a>) :
@@ -2172,8 +2177,9 @@ quelques semaines dans un vrai emplacement :</p>
    <code>NO VALID SIGNATURES</code> et n'analyse rien.</li>
 <li>Vérifiez-la avec le fichier de test EICAR et une clé de maintenance :
    <code>failed-services.txt</code> est vide, <code>signatures.txt</code> montre le jeu.</li>
-<li>Notez son nom, son emplacement, la version de l'image et la date dans la
-   liste des bornes.</li>
+<li>Notez son identifiant (sur l'écran d'attente, et dans <code>kiosk.txt</code> de
+   l'export de maintenance), son nom, son emplacement, la version de
+   l'image et la date dans la liste des bornes.</li>
 </ol>
 <h2 id="users">Utilisateurs<a class="headerlink" href="#users" title="Permanent link">&para;</a></h2>
 <p>Dites aux utilisateurs ce que fait la borne, et ce qu'elle ne fait pas :</p>

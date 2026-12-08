@@ -1586,9 +1586,10 @@ l'entrée, et dont le message est l'entrée JSON elle-même :</p>
 une par datagramme sur UDP. Cela convient aux récepteurs de lignes JSON
 (Logstash <code>json_lines</code>, Fluent Bit, Vector) et aux SIEM qui décodent le JSON
 d'un message brut.</p>
-<p>Chaque entrée contient <code>timestamp</code>, <code>level</code>, <code>kiosk</code> et <code>event</code>, puis les
-champs de l'événement. Les horodatages viennent de l'horloge de la borne,
-synchronisée par NTP dans le profil <code>online</code> (<a href="../build/#time">Heure</a>).</p>
+<p>Chaque entrée contient <code>timestamp</code>, <code>level</code>, <code>kiosk</code>, <code>kiosk_id</code> et
+<code>event</code>, puis les champs de l'événement. Les horodatages viennent de
+l'horloge de la borne, synchronisée par NTP dans le profil <code>online</code>
+(<a href="../build/#time">Heure</a>).</p>
 <h2 id="dashboards">Tableaux de bord<a class="headerlink" href="#dashboards" title="Permanent link">&para;</a></h2>
 <p>Les statistiques d'un parc de bornes (clés analysées, verdicts, détections,
 nettoyages, état des signatures) sont calculées par le SIEM à partir des
@@ -1649,7 +1650,8 @@ partie message (MSG) du message syslog.</p>
 </tr>
 </tbody>
 </table>
-<p>Chaque entrée contient aussi <code>timestamp</code> et <code>kiosk</code> (<code>kiosk.name</code>).
+<p>Chaque entrée contient aussi <code>timestamp</code>, <code>kiosk</code> (<code>kiosk.name</code>) et <code>kiosk_id</code>
+(<a href="../logs/#identifier-of-the-kiosk">identifiant de la borne</a>).
 <code>report_id</code> relie les événements d'une clé entre eux, et à son rapport
 d'analyse. <code>device_verdict</code> ne contient jamais de nom de fichier ;
 <code>file_scanned</code> et <code>device_inserted</code> contiennent les noms des fichiers, le

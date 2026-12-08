@@ -1390,8 +1390,14 @@ anglais) :</p>
 <span class="c1"># Check this file with: pandora-box --check-config</span>
 
 <span class="k">[kiosk]</span>
-<span class="c1"># Kiosk name written in every log entry (default: host name)</span>
+<span class="c1"># Kiosk name written in every log entry (default: pandora-box- and the first</span>
+<span class="c1"># 8 digits of the identifier of the kiosk, e.g. pandora-box-3f9ce1a7)</span>
 <span class="c1"># name = "kiosk-01"</span>
+
+<span class="c1"># Identifier of the kiosk: 128 random bits, drawn at its first boot</span>
+<span class="c1"># (pandora-box-id.service) and kept here; named in every log entry, in the</span>
+<span class="c1"># scan reports and the maintenance exports, and shown on the waiting screen</span>
+<span class="n">id_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/var/lib/pandora-box-kiosk/id"</span>
 
 <span class="c1"># FAKE_SCAN mode, for development only: no real detection is performed,</span>
 <span class="c1"># only the EICAR test file is reported as malicious.</span>

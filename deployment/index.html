@@ -1902,12 +1902,17 @@ left for them (<a href="../airgap/">Copy to a server</a>). It needs the profile
 <p>Choose a station when the files must enter or leave an isolated network:
 the users then never plug their keys into a workstation of that network.</p>
 <h3 id="how-many-kiosks">How many kiosks<a class="headerlink" href="#how-many-kiosks" title="Permanent link">&para;</a></h3>
-<p>Each kiosk names itself in its logs and its SIEM messages with <code>kiosk.name</code>
-(<a href="../configuration/">Configuration</a>). It is part of the configuration, hence
-of the image: without it, every kiosk is called <code>pandora-box</code>, the host name
-of the image. To tell the kiosks apart in the SIEM and in the maintenance
-exports, build one image per kiosk, with the same keys and only its name
-changing. Keep the list of the kiosks: name, place, profile, image version.</p>
+<p>Each kiosk draws an <strong>identifier</strong> of its own at its first boot: 32
+hexadecimal digits, shown on its waiting screen, and named in every log
+entry, scan report and maintenance export
+(<a href="../logs/#identifier-of-the-kiosk">Identifier of the kiosk</a>). Its name in the
+logs and the SIEM messages is <code>kiosk.name</code> (<a href="../configuration/">Configuration</a>)
+or, without it, <code>pandora-box-</code> and the first 8 digits of its identifier: the
+kiosks of one image are told apart without any setting. <code>kiosk.name</code> is part
+of the configuration, hence of the image: a readable name per kiosk
+(<code>reception-1</code>) still means one image per kiosk, with the same keys and only
+its name changing. Keep the list of the kiosks: identifier, name, place,
+profile, image version.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A <strong>site configuration</strong> is planned (<a href="https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration">roadmap</a>): one
@@ -2148,8 +2153,9 @@ weeks in a real place:</p>
    <code>NO VALID SIGNATURES</code> and scans nothing.</li>
 <li>Check it with the EICAR test file and a maintenance device:
    <code>failed-services.txt</code> is empty, <code>signatures.txt</code> shows the set.</li>
-<li>Write its name, place, image version and the date in the list of the
-   kiosks.</li>
+<li>Write its identifier (on the waiting screen, and in <code>kiosk.txt</code> of the
+   maintenance export), name, place, image version and the date in the
+   list of the kiosks.</li>
 </ol>
 <h2 id="users">Users<a class="headerlink" href="#users" title="Permanent link">&para;</a></h2>
 <p>Tell the users what the kiosk does, and what it does not:</p>

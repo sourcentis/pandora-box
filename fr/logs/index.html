@@ -845,6 +845,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#identifier-of-the-kiosk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifiant de la borne
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#maintenance-device" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1315,6 +1326,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#identifier-of-the-kiosk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifiant de la borne
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#maintenance-device" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1397,7 +1419,7 @@ sont récupérés avec une <strong>clé de maintenance</strong> signée, ou envo
 l'eau à un SIEM par une borne en ligne.</p>
 <h2 id="in-short">En bref<a class="headerlink" href="#in-short" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w">            </span><span class="c1"># toute borne</span>
-image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># seulement kiosk.name = kiosk-1</span>
+image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># seulement kiosk.name = kiosk-1, ou son identifiant</span>
 </code></pre></div>
 <p>Insérez la clé dans la borne : elle écrit ses journaux dans
 <code>pandora-box-maintenance/&lt;borne&gt;-&lt;date&gt;/</code> et éjecte la clé.</p>
@@ -1445,17 +1467,35 @@ image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</s
 </tbody>
 </table>
 <p>Chaque entrée du journal de la borne contient <code>timestamp</code>, <code>level</code>, <code>kiosk</code>
-(<code>kiosk.name</code>) et <code>event</code>, puis les champs de l'événement. Le niveau est
+(<code>kiosk.name</code>), <code>kiosk_id</code> (l'<a href="#identifier-of-the-kiosk">identifiant de la borne</a>)
+et <code>event</code>, puis les champs de l'événement. Le niveau est
 réglé par <code>logging.level</code> (<code>INFO</code> par défaut). logrotate déplace le fichier
 de journal chaque mois et garde 12 mois, compressés.</p>
 <p>Tout se trouve sur la partition de données (<code>/var</code>), conservée lors des
 redémarrages et des mises à jour de l'image.</p>
+<h2 id="identifier-of-the-kiosk">Identifiant de la borne<a class="headerlink" href="#identifier-of-the-kiosk" title="Permanent link">&para;</a></h2>
+<p>Chaque borne a son propre identifiant : 128 bits aléatoires, 32 chiffres
+hexadécimaux, tirés à son premier démarrage (<code>pandora-box-id.service</code>) et
+gardés sur la partition de données, dans <code>/var/lib/pandora-box-kiosk/id</code>
+(<code>kiosk.id_file</code>). Il distingue les bornes dans leurs journaux
+(<code>kiosk_id</code>), leurs rapports d'analyse (<code>kiosk.id</code>) et leurs exports de
+maintenance (<code>kiosk.txt</code>), et nommera la borne auprès de son serveur de
+mise à jour. Ce n'est pas un secret : l'écran d'attente l'affiche, par
+groupes de 8 chiffres, pour le noter dans la liste des bornes à
+l'installation.</p>
+<p>Sans <code>kiosk.name</code> dans la configuration, la borne est nommée d'après lui :
+<code>pandora-box-</code> et ses 8 premiers chiffres, par exemple
+<code>pandora-box-3f9ce1a7</code>.</p>
+<p>L'identifiant ne change plus ensuite : il survit aux redémarrages et aux
+mises à jour de l'image. Seul un fichier perdu ou endommagé, ou une
+nouvelle installation, donne à la borne un nouvel identifiant
+(<code>kiosk_id_created</code>, avec <code>replaced</code> quand le fichier était endommagé).</p>
 <h2 id="maintenance-device">Clé de maintenance<a class="headerlink" href="#maintenance-device" title="Permanent link">&para;</a></h2>
 <p>Une clé de maintenance récupère les journaux d'une borne sans sortir son
 disque. Sur l'ordinateur qui détient la clé de mise à jour, avec une clé USB
 montée :</p>
 <div class="highlight"><pre><span></span><code>image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w">            </span><span class="c1"># toute borne</span>
-image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># seulement kiosk.name = kiosk-1</span>
+image/maintenance-key.sh<span class="w"> </span>/media/<span class="nv">$USER</span>/KEY<span class="w"> </span>kiosk-1<span class="w">    </span><span class="c1"># seulement kiosk.name = kiosk-1, ou son identifiant</span>
 </code></pre></div>
 <p>écrit <code>pandora-box-maintenance/</code> sur la clé : une demande signée avec la clé
 de mise à jour, valable 7 jours. Insérée dans la borne, même une borne sans
@@ -1510,6 +1550,10 @@ ses journaux dans <code>pandora-box-maintenance/&lt;borne&gt;-&lt;date&gt;/</cod
 <td><code>signatures.txt</code></td>
 <td>Jeu de signatures installé</td>
 </tr>
+<tr>
+<td><code>kiosk.txt</code></td>
+<td>Nom et <a href="#identifier-of-the-kiosk">identifiant</a> de la borne</td>
+</tr>
 </tbody>
 </table>
 <p>Rien ne change sur la borne, et l'export ne contient ni clé, ni identifiant,
@@ -1550,6 +1594,14 @@ redémarre la borne.</p>
 <tr>
 <td><code>maintenance_refused</code></td>
 <td>Demande de maintenance refusée</td>
+</tr>
+<tr>
+<td><code>kiosk_id_created</code></td>
+<td><a href="#identifier-of-the-kiosk">Identifiant de la borne</a> tiré : premier démarrage, ou <code>replaced</code> quand son fichier était endommagé</td>
+</tr>
+<tr>
+<td><code>kiosk_id_unavailable</code></td>
+<td>Identifiant de la borne ni lu ni tiré : les entrées du journal n'en ont pas</td>
 </tr>
 <tr>
 <td><code>device_suspicious_behavior</code></td>
