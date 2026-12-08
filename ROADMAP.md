@@ -21,7 +21,8 @@ The open tasks of the phases below, by priority.
 
 **1. First public release**
 
-1. Define the publication schedule of the signature sets (phase 2)
+1. Two published images, French and international, that work without any configuration: network by DHCP, updates from the server of the project (phase 5)
+2. A signed signature set published every day on the server of the project (phase 2)
 
 **2. Fleet management**
 
@@ -202,7 +203,7 @@ See [docs/signatures.md](docs/signatures.md).
 - [x] Online updates from the sources themselves
 - [x] Time synchronization of online kiosks
 - [x] Create the release keys and publish their fingerprints
-- [ ] Define the publication schedule
+- [ ] Publication schedule: a set built, checked and signed every day, published on `https://pandora-box.sourcentis.com/signatures/` for the [published images](#published-images-and-default-configuration)
 
 ### Testing in a virtual machine
 
@@ -270,6 +271,39 @@ Each kiosk needs an identifier of its own: to receive its site configuration and
 - [ ] Kiosk identifier (uid): 128 random bits, drawn by the kiosk at its first boot and kept on the data partition, like the key of the kiosk; never changed afterwards
 - [ ] The uid is named in every log entry, in the maintenance export, and shown on the screen while the kiosk has no site configuration, to be written in the fleet inventory at the installation
 
+### Published images and default configuration
+
+A kiosk works without any site configuration: the project publishes two images, ready to write, whose default configuration lets a kiosk update itself as soon as it is plugged into a wired network, and still scan offline with signature update devices when it is not. A [site configuration](#site-configuration) changes these values afterwards.
+
+| Setting | French image | International image |
+|---|---|---|
+| Language of the interface | French | English |
+| Network | DHCP on the wired network; outgoing connections only, as the profile `online` | same |
+| Update server | `https://pandora-box.sourcentis.com`: the signature set and the image updates of the project, checked at boot and every hour | same |
+| NTP | the servers given by DHCP, else `fr.pool.ntp.org` | the servers given by DHCP, else `pool.ntp.org` |
+| Time zone | `Europe/Paris` (logs and reports stay in UTC) | none (UTC) |
+| Power | off at 20:00, on at 06:00 from Monday to Friday: off from Friday 20:00 to Monday 06:00 | always on |
+| New image version | downloaded at once, installed when idle, started at the next power on (06:00 on the next weekday) | downloaded at once, installed and started when idle (between two keys) |
+| Name of the kiosk | `pandora-box-` and the start of its [uid](#kiosk-identifier), e.g. `pandora-box-3f9ce1a7` | same |
+| Touchscreen | the Waveshare touch controller `0eef:0005`, HID interface, on the internal port `1-8`, whatever its serial number | same |
+| Requests to the server of the project | anonymous: a generic User-Agent, neither uid nor version | same |
+| SIEM, copy to a server | off | off |
+
+Tasks:
+
+- [ ] Network, firewall, NTP and update service in every image: the profile `online` only adds the credentials of an organization (abuse.ch Auth-Key, airgap)
+- [ ] Two image variants built from the same tag, `fr` and `en`, and both published with a release: their configuration, time zone, NTP servers and power schedule differ
+- [ ] `https://pandora-box.sourcentis.com`: `signatures/` (set of the day, signed with the signature key of the project) and `image/fr/`, `image/en/` (image update of each variant, signed with the update key)
+- [ ] Power schedule: at 20:00, the kiosk powers off once idle (never during a scan or with a key inserted), after setting the wake alarm of the hardware clock to 06:00 on the next weekday (`rtcwake`: Friday evening, Monday 06:00); BIOS setting of the wake alarm checked on the reference hardware and given in [docs/install.md](docs/install.md)
+- [ ] A kiosk started outside its hours (power restored on a Saturday, *After Power Loss*) powers off again once idle, after setting its wake alarm, unless a maintenance device is inserted
+- [ ] A kiosk with a power schedule does not restart for a new image: it is started at the next power on
+- [ ] Default touchscreen rule without its serial number, so that any unit of the reference screen works in the enclosure
+- [ ] Default name of the kiosk derived from its uid
+- [ ] Anonymous requests: generic User-Agent, no uid, version or serial sent to the server of the project
+- [ ] Size of the server: every kiosk downloads the Hashlookup filter each month (about 1 GB), the image updates (about 215 MB) and the daily ClamAV databases
+- [ ] Test in the virtual machine: first boot without configuration and without network (offline, signatures from a USB key), then with network (signatures and image from a test server), power schedule (wake alarm on the next weekday)
+- [ ] Documentation: choosing an image, the default configuration, the deployment guide
+
 ### Site configuration
 
 The configuration is part of the read-only image: every value of an organization (address of the SIEM, update server, NTP servers, name of the kiosk) means building an image, and every kiosk its own. The site configuration takes these values out of the image, without weakening it: what protects the kiosk stays in the image, only what describes its site is configured, and only by a signed, versioned file, installed and verified like a signature set.
@@ -278,7 +312,7 @@ What stays in the image, and what the site configuration may set:
 
 | In the image only | In the site configuration |
 |---|---|
-| `scan.sandbox`, `scan.on_error`, `scan.suspicious`, the engines enabled | `kiosk.name`, `display.language`, `display.return_seconds` |
+| `scan.sandbox`, `scan.on_error`, `scan.suspicious`, the engines enabled | `kiosk.name`, `display.language`, `display.return_seconds`, time zone, power schedule |
 | `signatures.keys`, `signatures.verify`, every path | `[siem]`: host, port, transport, format, facility, and its certificate authorities as a file of the configuration |
 | `kiosk.fake_scan`, `device.auto_mount`, `device.fuse` | `[updates]`: `url`, `image_url`, `proxy`, `mirrors` |
 | Firewall, USBGuard policy, kernel settings | `[airgap]`: host, port, user, path, protocol, and the host keys of the server as a file |

@@ -44,6 +44,24 @@ son thème et le profil `online`, et une clé de mise à jour qu'il détient
 lui-même, pour signer ses jeux de signatures et ses demandes de
 maintenance. La suite de cette page le suppose.
 
+> [!NOTE]
+> Deux **images publiées** sont prévues ([feuille de route](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#published-images-and-default-configuration)),
+> qui fonctionnent sans aucune configuration : branchée sur un réseau
+> filaire, une borne obtient son adresse par DHCP et met à jour ses
+> signatures et son image depuis `https://pandora-box.sourcentis.com` ; sans
+> réseau, elle analyse toujours avec des clés de mise à jour des signatures.
+>
+> | | Image française | Image internationale |
+> |---|---|---|
+> | Langue | Français | Anglais |
+> | NTP (après les serveurs donnés par le DHCP) | `fr.pool.ntp.org` | `pool.ntp.org` |
+> | Fuseau horaire | `Europe/Paris` | aucun (UTC) |
+> | Alimentation | éteinte à 20 h, allumée à 6 h du lundi au vendredi | toujours allumée |
+> | Nouvelle version de l'image | démarrée au prochain allumage | démarrée quand la borne est inactive, entre deux clés |
+>
+> D'ici là, l'image publiée n'a pas de réseau et a la configuration par
+> défaut du projet.
+
 Une borne installée avec certaines clés n'accepte que les mises à jour
 signées avec elles. Changer de clés impose d'écrire une nouvelle image sur
 son disque ([Installation initiale](install.md)).
@@ -162,7 +180,9 @@ Prévoyez pour chaque borne :
   BIOS quand il le permet
   ([Installation initiale](install.md#devices-and-advanced-settings)).
 - Une prise de courant ; la borne redémarre seule après une coupure de
-  courant (réglage *After Power Loss* du BIOS).
+  courant (réglage *After Power Loss* du BIOS). L'image française prévue
+  s'éteint à 20 h et se rallume à 6 h les jours de semaine : l'alarme de
+  réveil du BIOS doit alors être autorisée.
 - Pour une borne en ligne, une prise réseau filaire dans un segment réseau
   dédié (VLAN), sans accès aux réseaux internes.
 - La procédure des utilisateurs affichée à côté de la borne : voir

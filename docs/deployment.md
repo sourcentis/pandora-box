@@ -39,6 +39,24 @@ touchscreen rule, the name of each kiosk, often its theme and the profile
 `online`, and an update key it holds itself, to sign its signature sets and
 maintenance requests. The rest of this page assumes it.
 
+> [!NOTE]
+> Two **published images** are planned ([roadmap](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#published-images-and-default-configuration)), that
+> work without any configuration: plugged into a wired network, a kiosk
+> gets its address by DHCP and updates its signatures and its image from
+> `https://pandora-box.sourcentis.com`; without network, it still scans with
+> signature update devices.
+>
+> | | French image | International image |
+> |---|---|---|
+> | Language | French | English |
+> | NTP (after the servers given by DHCP) | `fr.pool.ntp.org` | `pool.ntp.org` |
+> | Time zone | `Europe/Paris` | none (UTC) |
+> | Power | off at 20:00, on at 06:00 from Monday to Friday | always on |
+> | New image version | started at the next power on | started when idle, between two keys |
+>
+> Until then, the release image has no network and the default
+> configuration of the project.
+
 A kiosk installed with some keys only accepts the updates signed with them.
 Changing keys means writing a new image to its disk
 ([Initial installation](install.md)).
@@ -145,7 +163,9 @@ Plan for each kiosk:
   and the power button. Disable the unused USB ports in the BIOS when it
   allows it ([Initial installation](install.md#devices-and-advanced-settings)).
 - A power outlet; the kiosk starts again by itself after a power failure
-  (BIOS setting *After Power Loss*).
+  (BIOS setting *After Power Loss*). The planned French image powers off at
+  20:00 and on at 06:00 on weekdays: the wake alarm of the BIOS must then
+  be allowed.
 - For an online kiosk, a wired network outlet in a dedicated network segment
   (VLAN), without access to the internal networks.
 - The user procedure displayed next to the kiosk: see [Users](#users).
