@@ -40,6 +40,12 @@ SIGNING_CERTIFICATE = Path("image/mkosi.crt")
 KEY_OWNER = "9a3e6d1c-2f4b-4c8e-8a5d-55b0a7e1c3f2"
 # Disk of the machine, bigger than the image: the data partition grows at boot
 DISK_SIZE = "8G"
+# Output of the commands of the shell (Console.run): a virtio serial port,
+# not the console. QEMU drops what a virtio console writes while its
+# chardev is full (hw/char/virtio-console.c, flush_buf: "silently dropping
+# console data on EAGAIN"): whole lines of a long output were lost, or two
+# lines joined. A serial port is throttled instead, nothing is lost.
+OUTPUT_PORT = "org.pandora-box.output"
 # VNC server address inside the container, which publishes it on localhost only
 VNC_LISTEN = "0.0.0.0"  # noqa: S104
 
@@ -127,6 +133,8 @@ def qemu_argv(
         argv += [
             "-chardev", f"socket,id=console,path={workdir / 'console.sock'},server=on,wait=off",
             "-device", "virtconsole,chardev=console",
+            "-chardev", f"socket,id=output,path={workdir / 'output.sock'},server=on,wait=off",
+            "-device", f"virtserialport,chardev=output,name={OUTPUT_PORT}",
             "-serial", f"file:{workdir / 'serial.log'}",
             "-vga", "std",
             "-display", "none",
@@ -145,7 +153,7 @@ def prepare_workdir(image: Path, workdir: Path, secure_boot: Path | None) -> Non
     """
     workdir.mkdir(parents=True, exist_ok=True)
     # Sockets of a previous run: never connect to them
-    for name in ("qmp.sock", "console.sock"):
+    for name in ("qmp.sock", "console.sock", "output.sock"):
         (workdir / name).unlink(missing_ok=True)
     variables = workdir / "OVMF_VARS.fd"
     if secure_boot is None:
@@ -238,44 +246,73 @@ class Qmp:
         self.sock.close()
 
 
-class Console:
-    """Root shell on the virtio console (test profile autologin)."""
+class _Stream:
+    """Bytes received from a socket of the machine, searched for a pattern."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, name: str) -> None:
         self.sock = connect(path)
-        self.buffer = b""
-        self.count = 0
+        self.name = name
+        self.buffer = bytearray()
 
-    def _read_until(self, pattern: re.Pattern[bytes], timeout: float) -> re.Match[bytes]:
+    def read_until(self, pattern: re.Pattern[bytes], timeout: float) -> re.Match[bytes]:
+        """Wait for pattern; the match is in self.buffer."""
         deadline = time.monotonic() + timeout
+        searched = 0
         while True:
-            match = pattern.search(self.buffer)
+            # Only the new bytes, and a pattern that started before them
+            match = pattern.search(self.buffer, max(0, searched - 256))
             if match:
                 return match
+            searched = len(self.buffer)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError
             self.sock.settimeout(remaining)
             try:
-                data = self.sock.recv(65536)
+                data = self.sock.recv(1 << 20)
             except TimeoutError:
                 continue
             if not data:
-                raise MachineError("console connection closed")
+                raise MachineError(f"{self.name} connection closed")
             self.buffer += data
+
+    def consume(self, end: int) -> bytes:
+        """The bytes before end, removed from the buffer."""
+        data = bytes(self.buffer[:end])
+        del self.buffer[:end]
+        return data
+
+    def close(self) -> None:
+        self.sock.close()
+
+
+class Console:
+    """Root shell on the virtio console (test profile autologin).
+
+    The commands are typed on the console; their output comes back on the
+    serial port OUTPUT_PORT, where nothing is lost. The shell opens the port
+    once, as its descriptor 3: the kernel lets one process at a time open a
+    virtio port, and a command may leave a process holding its output for a
+    while (ntfs-3g, a FUSE driver, goes to the background).
+    """
+
+    def __init__(self, path: Path, output: Path) -> None:
+        self.console = _Stream(path, "console")
+        self.output = _Stream(output, "output port")
+        self.count = 0
 
     def login(self, timeout: float) -> None:
         """Wait for the autologin shell and make its output easy to parse."""
         setup = (
             b"stty -echo; PS1=; export TERM=dumb SYSTEMD_COLORS=0 SYSTEMD_PAGER=;"
-            b" echo READY-$((6*7))\n"
+            b" exec 3>&- 3>/dev/virtio-ports/%s; echo READY-$((6*7))\n" % OUTPUT_PORT.encode()
         )
         deadline = time.monotonic() + timeout
         while True:
-            self.sock.sendall(setup)
+            self.console.sock.sendall(setup)
             try:
-                match = self._read_until(re.compile(rb"READY-42"), 5.0)
-                self.buffer = self.buffer[match.end() :]
+                match = self.console.read_until(re.compile(rb"READY-42"), 5.0)
+                self.console.consume(match.end())
                 return
             except TimeoutError:
                 if time.monotonic() > deadline:
@@ -283,11 +320,12 @@ class Console:
 
     def send(self, command: str) -> None:
         """Send a command without waiting for it (reboot)."""
-        self.sock.sendall(f"{command}\n".encode())
+        self.console.sock.sendall(f"{command}\n".encode())
 
     def reset(self) -> None:
         """Forget the output of the previous boot."""
-        self.buffer = b""
+        self.console.buffer.clear()
+        self.output.buffer.clear()
 
     def succeeds(self, command: str, timeout: float = 60.0) -> bool:
         """Run a shell command, ignoring its output; return whether it succeeded."""
@@ -295,24 +333,27 @@ class Console:
         return output.strip().endswith("yes")
 
     def run(self, command: str, timeout: float = 60.0, check: bool = True) -> str:
-        """Run a shell command; return its output."""
+        """Run a shell command; return its output (and its errors)."""
         self.count += 1
-        # The echoed command never matches the end marker (printf format)
-        marker = re.compile(rb"\n?__rc=(\d+)__end%d__\r?\n" % self.count)
-        self.sock.sendall(f"{command}\nprintf '\\n__rc=%s__end{self.count}__\\n' $?\n".encode())
+        marker = re.compile(rb"\n__rc=(\d+)__end%d__\n" % self.count)
+        # The command writes to the port of the shell, without keeping it open
+        self.console.sock.sendall(
+            f"{{ {command}\n}} >&3 2>&3 3>&-; "
+            f"printf '\\n__rc=%s__end{self.count}__\\n' $? >&3\n".encode()
+        )
         try:
-            match = self._read_until(marker, timeout)
+            match = self.output.read_until(marker, timeout)
         except TimeoutError:
             raise MachineError(f"command timed out: {command}") from None
-        output = self.buffer[: match.start()].decode(errors="replace").replace("\r", "")
-        self.buffer = self.buffer[match.end() :]
         status = int(match.group(1))
+        output = self.output.consume(match.end())[: match.start()].decode(errors="replace")
         if check and status != 0:
             raise MachineError(f"command failed ({status}): {command}\n{output}")
         return output
 
     def close(self) -> None:
-        self.sock.close()
+        self.console.close()
+        self.output.close()
 
 
 class Machine:
@@ -360,7 +401,7 @@ class Machine:
                 qemu_argv(self.image, self.workdir), stdout=log, stderr=subprocess.STDOUT
             )
         self.qmp = Qmp(self.workdir / "qmp.sock")
-        self.console = Console(self.workdir / "console.sock")
+        self.console = Console(self.workdir / "console.sock", self.workdir / "output.sock")
 
     def stop(self) -> None:
         if self.qmp is not None:

@@ -86,7 +86,14 @@ def events(vm: Machine) -> list[dict[str, Any]]:
     # Without the entry of each scanned file: thousands for a large key, too
     # much to read through the console of the machine
     output = vm.shell.run(f'grep -v \'"event": "file_scanned"\' {LOG} 2>/dev/null || true')
-    return [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    entries = []
+    for line in output.splitlines():
+        if line.startswith("{"):
+            try:
+                entries.append(json.loads(line))
+            except ValueError as ex:
+                raise MachineError(f"log entry: {ex}: {line!r}") from None
+    return entries
 
 
 def wait_event(
