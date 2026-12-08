@@ -50,6 +50,7 @@ pandora-box-image = "pandora_box.imageupdate:main"
 pandora-box-theme = "pandora_box.ui.preview:main"
 pandora-box-siem = "pandora_box.siem:main"
 pandora-box-airgap = "pandora_box.airgap:main"
+pandora-box-id = "pandora_box.kioskid:main"
 
 [project.urls]
 Homepage = "https://github.com/sourcentis/pandora-box"

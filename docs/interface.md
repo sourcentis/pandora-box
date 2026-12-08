@@ -15,7 +15,7 @@ cleaning, once the files to remove are listed.
 
 | Screen | When |
 |---|---|
-| `ready` | Waiting for a key (animation of a key inserted), with the versions of the kiosk and of its signatures |
+| `ready` | Waiting for a key (animation of a key inserted), with the versions of the kiosk and of its signatures, its name and [identifier](logs.md#identifier-of-the-kiosk) |
 | `unavailable` | No valid signatures: the kiosk only accepts a signature update device |
 | `scanning` | Device, progress bar, files scanned out of the total, threats found so far, the latest files scanned and their verdict |
 | `threats` | The files that will be removed, with their detection; a touch on the screen cleans the key |

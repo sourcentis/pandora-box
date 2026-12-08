@@ -172,7 +172,7 @@ class Renderer:
 
     def _ready(self, canvas: _Canvas, state: ViewState, body: Box) -> None:
         left, top, right, bottom = body
-        info = state.info[:4]
+        info = state.info[:5]
         info_font = self.font(16)
         info_row = self.tx(21)
         info_top = bottom - len(info) * info_row

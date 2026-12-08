@@ -94,8 +94,9 @@ def verify(folder: Path, config: Config, now: datetime | None = None) -> sigsets
         raise MaintenanceError(f"invalid {REQUEST}") from ex
     if not isinstance(request, dict) or request.get("action") != EXPORT_LOGS:
         raise MaintenanceError("unknown maintenance action")
+    # The name of the kiosk, or its identifier
     kiosk = request.get("kiosk", "")
-    if kiosk not in ("", config.kiosk.name):
+    if kiosk not in ("", config.kiosk.name) and (not config.kiosk.id or kiosk != config.kiosk.id):
         raise MaintenanceError(f"request for the kiosk {str(kiosk)[:64]!r}")
     now = now or datetime.now(UTC)
     age = now - manifest.created
@@ -139,8 +140,14 @@ def export(
         written += 1
     _write(target / "hardware.txt", hardware().encode())
     _write(target / "signatures.txt", signature_state(config).encode())
+    _write(target / "kiosk.txt", kiosk_state(config).encode())
     os.sync()
-    return target, written + 2
+    return target, written + 3
+
+
+def kiosk_state(config: Config) -> str:
+    """Name and identifier of the kiosk, for the fleet inventory."""
+    return f"name: {config.kiosk.name}\nid: {config.kiosk.id or 'unknown'}\n"
 
 
 def hardware() -> str:

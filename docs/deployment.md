@@ -92,12 +92,17 @@ the users then never plug their keys into a workstation of that network.
 
 ### How many kiosks
 
-Each kiosk names itself in its logs and its SIEM messages with `kiosk.name`
-([Configuration](configuration.md)). It is part of the configuration, hence
-of the image: without it, every kiosk is called `pandora-box`, the host name
-of the image. To tell the kiosks apart in the SIEM and in the maintenance
-exports, build one image per kiosk, with the same keys and only its name
-changing. Keep the list of the kiosks: name, place, profile, image version.
+Each kiosk draws an **identifier** of its own at its first boot: 32
+hexadecimal digits, shown on its waiting screen, and named in every log
+entry, scan report and maintenance export
+([Identifier of the kiosk](logs.md#identifier-of-the-kiosk)). Its name in the
+logs and the SIEM messages is `kiosk.name` ([Configuration](configuration.md))
+or, without it, `pandora-box-` and the first 8 digits of its identifier: the
+kiosks of one image are told apart without any setting. `kiosk.name` is part
+of the configuration, hence of the image: a readable name per kiosk
+(`reception-1`) still means one image per kiosk, with the same keys and only
+its name changing. Keep the list of the kiosks: identifier, name, place,
+profile, image version.
 
 > [!NOTE]
 > A **site configuration** is planned ([roadmap](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)): one
@@ -258,8 +263,9 @@ For each kiosk ([Initial installation](install.md)):
    `NO VALID SIGNATURES` and scans nothing.
 5. Check it with the EICAR test file and a maintenance device:
    `failed-services.txt` is empty, `signatures.txt` shows the set.
-6. Write its name, place, image version and the date in the list of the
-   kiosks.
+6. Write its identifier (on the waiting screen, and in `kiosk.txt` of the
+   maintenance export), name, place, image version and the date in the
+   list of the kiosks.
 
 ## Users
 

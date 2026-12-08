@@ -18,6 +18,11 @@
       "required": ["name", "software", "version"],
       "properties": {
         "name": { "type": "string" },
+        "id": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{32})?$",
+          "description": "Identifier of the kiosk, drawn at its first boot (\"\": unknown)"
+        },
         "software": { "const": "pandora-box" },
         "version": { "type": "string" }
       }

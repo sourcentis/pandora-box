@@ -100,13 +100,18 @@ leurs clés sur un poste de ce réseau.
 
 ### Combien de bornes { #how-many-kiosks }
 
-Chaque borne se nomme dans ses journaux et ses messages SIEM avec
-`kiosk.name` ([Configuration](configuration.md)). Ce réglage fait partie de
-la configuration, donc de l'image : sans lui, toutes les bornes s'appellent
-`pandora-box`, le nom d'hôte de l'image. Pour distinguer les bornes dans le
-SIEM et dans les exports de maintenance, construisez une image par borne,
-avec les mêmes clés, seul son nom changeant. Tenez la liste des bornes :
-nom, emplacement, profil, version de l'image.
+Chaque borne tire son propre **identifiant** à son premier démarrage : 32
+chiffres hexadécimaux, affichés sur son écran d'attente, et présents dans
+chaque entrée de journal, rapport d'analyse et export de maintenance
+([Identifiant de la borne](logs.md#identifier-of-the-kiosk)). Son nom dans
+les journaux et les messages SIEM est `kiosk.name`
+([Configuration](configuration.md)) ou, sans lui, `pandora-box-` et les 8
+premiers chiffres de son identifiant : les bornes d'une même image se
+distinguent sans aucun réglage. `kiosk.name` fait partie de la
+configuration, donc de l'image : un nom lisible par borne (`accueil-1`)
+demande encore une image par borne, avec les mêmes clés, seul son nom
+changeant. Tenez la liste des bornes : identifiant, nom, emplacement,
+profil, version de l'image.
 
 > [!NOTE]
 > Une **configuration de site** est prévue ([feuille de route](https://github.com/sourcentis/pandora-box/blob/main/ROADMAP.md#site-configuration)) :
@@ -282,8 +287,9 @@ Pour chaque borne ([Installation initiale](install.md)) :
    `NO VALID SIGNATURES` et n'analyse rien.
 5. Vérifiez-la avec le fichier de test EICAR et une clé de maintenance :
    `failed-services.txt` est vide, `signatures.txt` montre le jeu.
-6. Notez son nom, son emplacement, la version de l'image et la date dans la
-   liste des bornes.
+6. Notez son identifiant (sur l'écran d'attente, et dans `kiosk.txt` de
+   l'export de maintenance), son nom, son emplacement, la version de
+   l'image et la date dans la liste des bornes.
 
 ## Utilisateurs { #users }
 

@@ -16,7 +16,7 @@ listés.
 
 | Écran | Quand |
 |---|---|
-| `ready` | Attente d'une clé (animation d'une clé insérée), avec les versions de la borne et de ses signatures |
+| `ready` | Attente d'une clé (animation d'une clé insérée), avec les versions de la borne et de ses signatures, son nom et son [identifiant](logs.md#identifier-of-the-kiosk) |
 | `unavailable` | Pas de signatures valides : la borne n'accepte qu'une clé de mise à jour des signatures |
 | `scanning` | Clé, barre de progression, fichiers analysés sur le total, menaces trouvées jusqu'ici, derniers fichiers analysés et leur verdict |
 | `threats` | Les fichiers qui vont être supprimés, avec leur détection ; un appui sur l'écran nettoie la clé |

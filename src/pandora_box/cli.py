@@ -4,24 +4,27 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import logging
 import os
 import signal
 import socket
 import sys
 from pathlib import Path
 
-from pandora_box import __version__
+from pandora_box import __version__, kioskid
 from pandora_box.config import DEFAULT_CONFIG_PATH, INTERFACES, Config, ConfigError, load_config
 from pandora_box.engines import EngineError
 from pandora_box.kiosk import Kiosk, NoEngineError, build_engines, build_pool, check_signatures
 from pandora_box.lock import AlreadyRunningError, InstanceLock
-from pandora_box.logs import redact_key_fields, setup_logging
+from pandora_box.logs import get_logger, log_event, redact_key_fields, setup_logging
 from pandora_box.sandbox import SandboxError
 from pandora_box.sigsets import SignatureSetError
 from pandora_box.ui import ConsoleDisplay, Display
 from pandora_box.ui.framebuffer import FramebufferError
 from pandora_box.ui.theme import ThemeError, load_theme
 from pandora_box.usbguard import AuditWatcher
+
+logger = get_logger("cli")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -71,7 +74,9 @@ def make_display(config: Config) -> Display:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
-        config = apply_overrides(load_config(args.config), args)
+        base = apply_overrides(load_config(args.config), args)
+        # The identifier and the name of the kiosk, when it has one already
+        config = kioskid.apply(base)
         # Before the engines: a kiosk that cannot show anything is useless
         display = make_display(config)
         pool = build_pool(config)
@@ -102,14 +107,29 @@ def main(argv: list[str] | None = None) -> int:
         print(f"pandora-box: {ex}", file=sys.stderr)
         return 1
 
+    # The identifier of the kiosk, drawn at its first start when
+    # pandora-box-id.service did not (development)
+    drawn, id_error = None, None
+    if not config.kiosk.id:
+        try:
+            drawn = kioskid.ensure(config.kiosk.id_file)
+            config = kioskid.apply(base, drawn.id)
+        except kioskid.KioskIdError as ex:
+            id_error = str(ex)
+
     try:
-        setup_logging(config.kiosk.name, config.logging.level, config.logging.file)
+        setup_logging(config.kiosk.name, config.logging.level, config.logging.file, config.kiosk.id)
         # A station (airgap) keeps nothing of the keys, its log neither
         redact_key_fields(config.airgap.enabled)
     except OSError as ex:
         print(f"pandora-box: cannot open log file: {ex}", file=sys.stderr)
         lock.release()
         return 1
+    if drawn is not None and drawn.created:
+        level = logging.WARNING if drawn.replaced else logging.INFO
+        log_event(logger, "kiosk_id_created", level, replaced=drawn.replaced)
+    if id_error is not None:
+        log_event(logger, "kiosk_id_unavailable", logging.ERROR, error=id_error)
 
     # Engines are loaded once, by the scan workers, before the display starts.
     # Without valid signatures, the kiosk only accepts a signature update.

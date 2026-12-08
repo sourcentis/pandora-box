@@ -62,9 +62,9 @@ one per datagram over UDP. This suits receivers of JSON lines (Logstash
 `json_lines`, Fluent Bit, Vector) and SIEMs that decode the JSON of a raw
 message.
 
-Every entry holds `timestamp`, `level`, `kiosk` and `event`, then the fields
-of the event. The timestamps come from the clock of the kiosk, synchronized
-by NTP in the profile `online` ([Time](build.md#time)).
+Every entry holds `timestamp`, `level`, `kiosk`, `kiosk_id` and `event`,
+then the fields of the event. The timestamps come from the clock of the
+kiosk, synchronized by NTP in the profile `online` ([Time](build.md#time)).
 
 ## Dashboards
 
@@ -89,7 +89,8 @@ syslog message.
 | `device_suspicious_behavior` | A key removed or enumerated again during its scan | `behavior`, `node`, `usb_device`, `busnum`, `devnum` |
 | `usb_device_blocked` | A USB device refused by USBGuard: keyboard, network adapter, key that is also a keyboard ([Refused USB devices](logs.md#refused-usb-devices)) | `usb_id`, `model`, `serial`, `port`, `interfaces`, `kinds`, `composite`, `rule` |
 
-Every entry also holds `timestamp` and `kiosk` (`kiosk.name`). `report_id`
+Every entry also holds `timestamp`, `kiosk` (`kiosk.name`) and `kiosk_id`
+([identifier of the kiosk](logs.md#identifier-of-the-kiosk)). `report_id`
 ties the events of a key together, and to its scan report. `device_verdict`
 never holds a name of a file; `file_scanned` and `device_inserted` hold the
 names of the files and the label and serial number of the key,

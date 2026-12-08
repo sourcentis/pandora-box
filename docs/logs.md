@@ -8,7 +8,7 @@ by an online kiosk.
 
 ```sh
 image/maintenance-key.sh /media/$USER/KEY            # any kiosk
-image/maintenance-key.sh /media/$USER/KEY kiosk-1    # only kiosk.name = kiosk-1
+image/maintenance-key.sh /media/$USER/KEY kiosk-1    # only kiosk.name = kiosk-1, or its identifier
 ```
 
 Insert the key into the kiosk: it writes its logs to
@@ -28,12 +28,32 @@ For a continuous export, see [Log export to a SIEM](siem.md).
 | Audit | `/var/log/audit/audit.log` | Kernel modules loaded, mounts, programs started, ptrace, changes of the clock, of the signature sets and of the staged image updates |
 
 Every entry of the kiosk log holds `timestamp`, `level`, `kiosk`
-(`kiosk.name`) and `event`, then the fields of the event. The level is set
+(`kiosk.name`), `kiosk_id` (the [identifier of the kiosk](#identifier-of-the-kiosk))
+and `event`, then the fields of the event. The level is set
 by `logging.level` (`INFO` by default). logrotate moves the log file every
 month and keeps 12 months, compressed.
 
 Everything is on the data partition (`/var`), kept across reboots and image
 updates.
+
+## Identifier of the kiosk
+
+Each kiosk has an identifier of its own: 128 random bits, 32 hexadecimal
+digits, drawn the first time it starts (`pandora-box-id.service`) and kept on
+the data partition, in `/var/lib/pandora-box-kiosk/id` (`kiosk.id_file`). It
+tells the kiosks apart in their logs (`kiosk_id`), their scan reports
+(`kiosk.id`) and their maintenance exports (`kiosk.txt`), and will name the
+kiosk to its update server. It is not a secret: the waiting screen shows it,
+in groups of 8 digits, to write it in the list of the kiosks at the
+installation.
+
+Without `kiosk.name` in the configuration, the kiosk is named after it:
+`pandora-box-` and its first 8 digits, e.g. `pandora-box-3f9ce1a7`.
+
+The identifier is never changed afterwards: it survives reboots and image
+updates. Only a lost or damaged file, or a new installation, gives the
+kiosk a new one (`kiosk_id_created`, with `replaced` when the file was
+damaged).
 
 ## Maintenance device
 
@@ -42,7 +62,7 @@ out. On the computer that holds the update key, with a USB key mounted:
 
 ```sh
 image/maintenance-key.sh /media/$USER/KEY            # any kiosk
-image/maintenance-key.sh /media/$USER/KEY kiosk-1    # only kiosk.name = kiosk-1
+image/maintenance-key.sh /media/$USER/KEY kiosk-1    # only kiosk.name = kiosk-1, or its identifier
 ```
 
 writes `pandora-box-maintenance/` on the key: a request signed with the
@@ -63,6 +83,7 @@ its logs to `pandora-box-maintenance/<kiosk>-<date>/` and ejects the key
 | `hardware.txt`, `cpuinfo.txt`, `meminfo.txt`, `input-devices.txt` | Hardware and screens, input devices |
 | `os-release.txt`, `cmdline.txt` | Version of the image, kernel command line |
 | `signatures.txt` | Installed signature set |
+| `kiosk.txt` | Name and [identifier](#identifier-of-the-kiosk) of the kiosk |
 
 Nothing changes on the kiosk, and the export holds no key, credential or
 scan report. A request signed by another key, too old, for another kiosk
@@ -83,6 +104,8 @@ comes last as it restarts the kiosk.
 | `signatures_installed`, `signatures_refused`, `signatures_not_newer` | Result of a signature update device |
 | `signatures_changed` | New signature set loaded after an online update |
 | `maintenance_refused` | Maintenance request refused |
+| `kiosk_id_created` | [Identifier of the kiosk](#identifier-of-the-kiosk) drawn: first start, or `replaced` when its file was damaged |
+| `kiosk_id_unavailable` | Identifier of the kiosk neither read nor drawn: the log entries have none |
 | `device_suspicious_behavior` | Key removed (`removed`) or enumerated again (`enumerated_again`) during its scan: not verified, neither cleaned nor copied; `usb_device`, `busnum`, `devnum` of the key when its scan started |
 | `usb_device_blocked` | USB device refused by USBGuard (see [Refused USB devices](#refused-usb-devices)) |
 | `airgap_copied`, `airgap_failed`, `airgap_refused` | Copy of a key to a server (see [Copy to a server](airgap.md)) |

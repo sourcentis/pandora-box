@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pandora_box import kioskid
 from pandora_box.config import AirgapConfig, ConfigError, load_config
 from pandora_box.keyid import FOLDER, UUID
 from pandora_box.logs import (
@@ -443,15 +444,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     path = Path(args[0]) if args else DEFAULT_CONFIG
     try:
-        config = load_config(path)
+        config = kioskid.apply(load_config(path))
     except ConfigError as ex:
         print(f"pandora-box-airgap: {ex}", file=sys.stderr)
         return 2
     # JSON lines on stderr: the journal of the service
-    setup_logging(config.kiosk.name, config.logging.level, None)
+    setup_logging(config.kiosk.name, config.logging.level, None, config.kiosk.id)
     redact_key_fields(True)
     handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(JsonFormatter(config.kiosk.name))
+    handler.setFormatter(JsonFormatter(config.kiosk.name, config.kiosk.id))
     logging.getLogger(LOGGER_NAME).addHandler(handler)
     if not config.airgap.enabled:
         print("pandora-box-airgap: the copy to a server is disabled ([airgap] enabled = false)")

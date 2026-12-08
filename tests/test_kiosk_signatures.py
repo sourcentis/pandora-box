@@ -231,7 +231,7 @@ def test_versions_are_shown_at_start(
     created = installed_manifest(config.signatures.folder).created  # type: ignore[union-attr]
     run(config, display, {KEY_A: data_key(tmp_path, "data")})
     assert display.messages[0] == f"PandoraBox {__version__} (development)"
-    assert display.messages[1] == f"Signatures: set 7 of {created:%Y-%m-%d %H:%M} UTC"
+    assert display.messages[2] == f"Signatures: set 7 of {created:%Y-%m-%d %H:%M} UTC"
 
 
 def test_image_version_is_shown_at_start(

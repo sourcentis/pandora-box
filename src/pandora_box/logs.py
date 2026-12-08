@@ -15,15 +15,18 @@ LOGGER_NAME = "pandora_box"
 class JsonFormatter(logging.Formatter):
     """Format each record as one JSON object per line."""
 
-    def __init__(self, kiosk: str) -> None:
+    def __init__(self, kiosk: str, kiosk_id: str = "") -> None:
         super().__init__()
         self.kiosk = kiosk
+        # Identifier of the kiosk (pandora_box.kioskid): null when unknown
+        self.kiosk_id = kiosk_id or None
 
     def format(self, record: logging.LogRecord) -> str:
         data: dict[str, Any] = {
             "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
             "level": record.levelname,
             "kiosk": self.kiosk,
+            "kiosk_id": self.kiosk_id,
             "event": record.getMessage(),
         }
         data.update(getattr(record, "fields", {}))
@@ -33,7 +36,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(data, default=str)
 
 
-def setup_logging(kiosk: str, level: str, file: Path | None) -> None:
+def setup_logging(kiosk: str, level: str, file: Path | None, kiosk_id: str = "") -> None:
     """Send the application logs to a JSON lines file (or nowhere when file is None)."""
     logger = logging.getLogger(LOGGER_NAME)
     logger.setLevel(level)
@@ -48,7 +51,7 @@ def setup_logging(kiosk: str, level: str, file: Path | None) -> None:
         file.parent.mkdir(parents=True, exist_ok=True)
         # WatchedFileHandler reopens the file after logrotate moves it
         handler = logging.handlers.WatchedFileHandler(file, encoding="utf-8")
-    handler.setFormatter(JsonFormatter(kiosk))
+    handler.setFormatter(JsonFormatter(kiosk, kiosk_id))
     logger.addHandler(handler)
 
 

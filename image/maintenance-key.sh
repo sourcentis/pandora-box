@@ -4,7 +4,7 @@
 # the kiosk (docs/logs.md).
 #   image/maintenance-key.sh DEVICE [KIOSK]
 # DEVICE: the mounted USB key (vfat, exfat, NTFS or ext4). KIOSK: only the
-# kiosk of that name (kiosk.name), default any. The request is signed with
+# kiosk of that name (kiosk.name) or identifier, default any. Signed with
 # image/update.key and valid 7 days.
 set -eu
 

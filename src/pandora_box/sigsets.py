@@ -580,7 +580,9 @@ def main(argv: list[str] | None = None) -> int:
         "folder", type=Path, help="pandora-box-maintenance folder, at the root of a USB key"
     )
     p_maintenance.add_argument("--key", type=Path, required=True, help="update key (PEM)")
-    p_maintenance.add_argument("--kiosk", default="", help="only this kiosk (kiosk.name)")
+    p_maintenance.add_argument(
+        "--kiosk", default="", help="only this kiosk: its name (kiosk.name) or its identifier"
+    )
     p_download = sub.add_parser(
         "download",
         help="build a set from the sources (updates.sources), or download the published"

@@ -14,7 +14,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pandora_box import __version__, airgap, imageupdate, keyfs, keyid, maintenance
+from pandora_box import __version__, airgap, imageupdate, keyfs, keyid, kioskid, maintenance
 from pandora_box.config import Config
 from pandora_box.device import (
     ENUMERATED_AGAIN,
@@ -337,6 +337,10 @@ class Kiosk:
             info = [f"PandoraBox {__version__} (development)"]
         else:
             info = [f"PandoraBox {image_version}{_build_date(image_version)}"]
+        # The identifier, to write in the fleet inventory at the installation
+        kiosk_id = self.config.kiosk.id
+        identity = f"Kiosk {self.config.kiosk.name}"
+        info.append(f"{identity}, ID {kioskid.grouped(kiosk_id)}" if kiosk_id else identity)
         if installed is None:
             info.append("Signatures: none installed")
         else:

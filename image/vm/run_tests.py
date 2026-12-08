@@ -17,6 +17,7 @@ import contextlib
 import functools
 import hashlib
 import json
+import re
 import shutil
 import socket
 import subprocess
@@ -771,6 +772,7 @@ def count_reports(vm: Machine) -> int:
 def check_reboot(vm: Machine, timeout: float, signature_set: int) -> None:
     step("reboot: the data is kept, the system is unchanged, no boot menu")
     reports = count_reports(vm)
+    kiosk_id = check_kiosk_id(vm)
     before = count_events(vm, "kiosk_started")
     serial = vm.workdir / "serial.log"
     offset = serial.stat().st_size
@@ -792,6 +794,8 @@ def check_reboot(vm: Machine, timeout: float, signature_set: int) -> None:
     check(started["ready"], "the kiosk cannot scan after a reboot")
     check(started["signature_set"] == signature_set, f"signature set after a reboot: {started}")
     check(count_reports(vm) == reports, "scan reports lost after a reboot")
+    # The identifier of the kiosk is drawn once, then kept
+    check(started["kiosk_id"] == kiosk_id, f"identifier after a reboot: {started}")
     check(not vm.shell.succeeds("test -e /usr/test"), "the root filesystem changed")
     failed = vm.shell.run("systemctl --failed --no-legend --plain").strip()
     check(not failed, f"failed units:\n{failed}")
@@ -799,6 +803,17 @@ def check_reboot(vm: Machine, timeout: float, signature_set: int) -> None:
     check("timeout menu-disabled" in loader, f"boot loader configuration:\n{loader}")
     print(f"{reports} scan reports kept, signature set {signature_set} verified at start")
     print("keys pressed at boot: the boot loader menu stays closed")
+
+
+def check_kiosk_id(vm: Machine) -> str:
+    """The identifier of the kiosk: drawn at its first boot, in every log entry."""
+    kiosk_id = vm.shell.run("cat /var/lib/pandora-box-kiosk/id").strip()
+    check(re.fullmatch(r"[0-9a-f]{32}", kiosk_id) is not None, f"identifier: {kiosk_id!r}")
+    # Without the entries written by the test itself (vm_siem_marker)
+    entries = [e for e in events(vm) if not e.get("event", "").startswith("vm_")]
+    others = {e.get("kiosk_id") for e in entries} - {kiosk_id}
+    check(not others, f"log entries without the identifier {kiosk_id}: {others}")
+    return kiosk_id
 
 
 def count_events(vm: Machine, name: str) -> int:
@@ -1486,7 +1501,7 @@ def check_maintenance(vm: Machine, workdir: Path) -> None:
     files = read_key(image)
     folder = f"{maintenance.FOLDER}/{exported['folder']}"
     for name in ("journal.txt", "kernel.txt", "pandora-box.log", "usb-devices.txt",
-                 "hardware.txt", "signatures.txt", "services.txt"):  # fmt: skip
+                 "hardware.txt", "signatures.txt", "services.txt", "kiosk.txt"):  # fmt: skip
         check(f"{folder}/{name}" in files, f"{name} not exported: {files}")
     check(not any("credstore" in f or f.endswith(".key") for f in files), f"secrets: {files}")
     print(f"{exported['files']} files exported to {folder}")

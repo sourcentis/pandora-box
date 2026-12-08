@@ -26,9 +26,8 @@ The open tasks of the phases below, by priority.
 
 **2. Fleet management**
 
-1. Kiosk identifier, drawn at the first boot (phase 5)
-2. Signed site configuration: one image for the whole fleet, the values of each site and kiosk outside the image (phase 5)
-3. Update server: one image for the fleet, one site configuration per kiosk identifier, checked at boot and every hour (phase 5)
+1. Signed site configuration: one image for the whole fleet, the values of each site and kiosk outside the image (phase 5)
+2. Update server: one image for the fleet, one site configuration per kiosk identifier, checked at boot and every hour (phase 5)
 
 **3. Later**
 
@@ -268,8 +267,9 @@ The kiosk draws a graphical interface on its touch screen: waiting for a key, sc
 
 Each kiosk needs an identifier of its own: to receive its site configuration and its updates, and to be told apart in the logs. The host name of the image, `pandora-box`, is the same on every kiosk, and `kiosk.name` is part of the image: today, distinct names mean one image per kiosk.
 
-- [ ] Kiosk identifier (uid): 128 random bits, drawn by the kiosk at its first boot and kept on the data partition, like the key of the kiosk; never changed afterwards
-- [ ] The uid is named in every log entry, in the maintenance export, and shown on the screen while the kiosk has no site configuration, to be written in the fleet inventory at the installation
+- [x] Kiosk identifier (uid): 128 random bits, drawn at the first boot (`pandora-box-id.service`) and kept on the data partition, `/var/lib/pandora-box-kiosk/id`; never changed afterwards ([docs/logs.md](docs/logs.md#identifier-of-the-kiosk))
+- [x] The uid is named in every log entry (`kiosk_id`), in the scan reports and in the maintenance export (`kiosk.txt`), and shown on the waiting screen, to be written in the fleet inventory at the installation
+- [x] A maintenance request can name a kiosk by its uid
 
 ### Published images and default configuration
 
@@ -298,7 +298,7 @@ Tasks:
 - [ ] A kiosk started outside its hours (power restored on a Saturday, *After Power Loss*) powers off again once idle, after setting its wake alarm, unless a maintenance device is inserted
 - [ ] A kiosk with a power schedule does not restart for a new image: it is started at the next power on
 - [ ] Default touchscreen rule without its serial number, so that any unit of the reference screen works in the enclosure
-- [ ] Default name of the kiosk derived from its uid
+- [x] Default name of the kiosk derived from its uid
 - [ ] Anonymous requests: generic User-Agent, no uid, version or serial sent to the server of the project
 - [ ] Size of the server: every kiosk downloads the Hashlookup filter each month (about 1 GB), the image updates (about 215 MB) and the daily ClamAV databases
 - [ ] Test in the virtual machine: first boot without configuration and without network (offline, signatures from a USB key), then with network (signatures and image from a test server), power schedule (wake alarm on the next weekday)

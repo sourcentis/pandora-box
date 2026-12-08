@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import socket
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -40,9 +39,16 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class KioskConfig:
-    name: str = field(default_factory=socket.gethostname)
+    # Name of the kiosk in the logs; "": pandora-box-<first digits of its
+    # identifier> (pandora_box.kioskid.apply)
+    name: str = ""
     fake_scan: bool = False
     interface: str = "framebuffer"
+    # Identifier of the kiosk, drawn at its first boot (pandora_box.kioskid)
+    id_file: Path = Path("/var/lib/pandora-box-kiosk/id")
+    # The identifier read from id_file, set by pandora_box.kioskid.apply ("":
+    # unknown); not a setting
+    id: str = ""
 
 
 @dataclass(frozen=True)
@@ -351,13 +357,14 @@ def parse_config(data: dict[str, Any]) -> Config:
             raise ConfigError(f"[{name}] must be a table")
 
     kiosk = data.get("kiosk", {})
-    _reject_unknown(kiosk, {"name", "fake_scan", "interface"}, "kiosk")
+    _reject_unknown(kiosk, {"name", "fake_scan", "interface", "id_file"}, "kiosk")
     kiosk_cfg = KioskConfig(
-        name=_get(kiosk, "kiosk", "name", str, KioskConfig().name),
+        name=_get(kiosk, "kiosk", "name", str, KioskConfig.name),
         fake_scan=_get(kiosk, "kiosk", "fake_scan", bool, False),
         interface=_choice(kiosk, "kiosk", "interface", INTERFACES, KioskConfig.interface),
+        id_file=_path(kiosk, "kiosk", "id_file", KioskConfig.id_file),
     )
-    if not kiosk_cfg.name.strip():
+    if "name" in kiosk and not kiosk_cfg.name.strip():
         raise ConfigError("kiosk.name must not be empty")
 
     device = data.get("device", {})

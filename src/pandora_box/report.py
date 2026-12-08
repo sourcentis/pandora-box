@@ -136,7 +136,12 @@ def build_report(
     data: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "report_id": str(uuid.uuid4()),
-        "kiosk": {"name": config.kiosk.name, "software": "pandora-box", "version": __version__},
+        "kiosk": {
+            "name": config.kiosk.name,
+            "id": config.kiosk.id,
+            "software": "pandora-box",
+            "version": __version__,
+        },
         "started": _iso(started),
         "finished": _iso(finished),
         "duration": round(summary.duration, 3),

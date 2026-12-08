@@ -2,6 +2,9 @@
 Description=PandoraBox USB decontamination kiosk
 Documentation=https://github.com/sourcentis/pandora-box
 After=systemd-udevd.service local-fs.target
+# Identifier of the kiosk, named in every log entry
+Wants=pandora-box-id.service
+After=pandora-box-id.service
 # clamd is started by its socket on the first connection
 Wants=clamav-daemon.socket
 After=clamav-daemon.socket

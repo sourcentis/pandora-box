@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -51,7 +52,8 @@ def test_request_then_export(tmp_path: Path, config: Config, key: Path, harmless
     assert "No such file" in (target / "missing.txt").read_text()
     assert "no signature set installed" in (target / "signatures.txt").read_text()
     assert (target / "hardware.txt").exists()
-    assert count == 5
+    assert (target / "kiosk.txt").read_text() == f"name: {config.kiosk.name}\nid: unknown\n"
+    assert count == 6
     # The request is still valid with the export next to it
     verify(folder, config)
 
@@ -78,6 +80,16 @@ def test_refused_requests(tmp_path: Path, config: Config, key: Path) -> None:
     request(folder, key, kiosk="another-kiosk")
     with pytest.raises(MaintenanceError, match="another-kiosk"):
         verify(folder, config)
+    # A kiosk is also named by its identifier
+    kiosk_id = "3f9ce1a75b2d0c419e7a6f1208bd4c3e"
+    identified = dataclasses.replace(config, kiosk=dataclasses.replace(config.kiosk, id=kiosk_id))
+    request(folder, key, kiosk=kiosk_id)
+    verify(folder, identified)
+    with pytest.raises(MaintenanceError, match=kiosk_id):
+        verify(folder, config)
+    request(folder, key, kiosk="0" * 32)
+    with pytest.raises(MaintenanceError, match="0" * 32):
+        verify(folder, identified)
     # Modified after signing
     request(folder, key)
     (folder / REQUEST).write_text(json.dumps({"action": "export-logs", "kiosk": "x"}) + "\n")

@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from types import FrameType
 
+from pandora_box import kioskid
 from pandora_box.config import DEFAULT_CONFIG_PATH, ConfigError, SiemConfig, load_config
 from pandora_box.follow import LogFollower, load_position, save_position
 
@@ -258,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        config = load_config(args.config)
+        config = kioskid.apply(load_config(args.config))
     except ConfigError as ex:
         _say(str(ex))
         return 2

@@ -149,9 +149,10 @@ def test_fake_scan_banner(
     make_kiosk(config, display, DirectoryMounter(tmp_path), [], pool).run()
     # The versions first, then the banner
     assert display.messages[0] == f"PandoraBox {__version__} (development)"
-    assert display.messages[1] == "Signatures: none installed"
-    assert display.messages[2] == "Engines: fake (fake)"
-    assert display.messages[3].startswith("FAKE SCAN MODE")
+    assert display.messages[1] == "Kiosk test"
+    assert display.messages[2] == "Signatures: none installed"
+    assert display.messages[3] == "Engines: fake (fake)"
+    assert display.messages[4].startswith("FAKE SCAN MODE")
 
 
 def test_no_engine_without_fake_scan() -> None:
@@ -365,7 +366,7 @@ def test_auto_mount(
     watcher = SystemMountWatcher(["vfat"], mounts=mounts)
     source = ListSource([DeviceEvent(Action.ADD, UsbDevice(str(node), "vfat", "KEY"))])
     Kiosk(config, display, source, pool, watcher).run()
-    assert display.messages[4].startswith("AUTO-MOUNT MODE")
+    assert display.messages[5].startswith("AUTO-MOUNT MODE")
     assert not (usb_tree / "docs" / "eicar.com").exists()
     assert "Device cleaned! You can remove the device." in display.messages
     # Unmounted before the confirmation, mounted again to clean, unmounted, ejected

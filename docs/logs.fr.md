@@ -8,7 +8,7 @@ l'eau à un SIEM par une borne en ligne.
 
 ```sh
 image/maintenance-key.sh /media/$USER/KEY            # toute borne
-image/maintenance-key.sh /media/$USER/KEY kiosk-1    # seulement kiosk.name = kiosk-1
+image/maintenance-key.sh /media/$USER/KEY kiosk-1    # seulement kiosk.name = kiosk-1, ou son identifiant
 ```
 
 Insérez la clé dans la borne : elle écrit ses journaux dans
@@ -28,12 +28,34 @@ Pour un export continu, voir [Export vers un SIEM](siem.md).
 | Audit | `/var/log/audit/audit.log` | Modules du noyau chargés, montages, programmes lancés, ptrace, changements de l'horloge, des jeux de signatures et des mises à jour de l'image en attente |
 
 Chaque entrée du journal de la borne contient `timestamp`, `level`, `kiosk`
-(`kiosk.name`) et `event`, puis les champs de l'événement. Le niveau est
+(`kiosk.name`), `kiosk_id` (l'[identifiant de la borne](#identifier-of-the-kiosk))
+et `event`, puis les champs de l'événement. Le niveau est
 réglé par `logging.level` (`INFO` par défaut). logrotate déplace le fichier
 de journal chaque mois et garde 12 mois, compressés.
 
 Tout se trouve sur la partition de données (`/var`), conservée lors des
 redémarrages et des mises à jour de l'image.
+
+## Identifiant de la borne { #identifier-of-the-kiosk }
+
+Chaque borne a son propre identifiant : 128 bits aléatoires, 32 chiffres
+hexadécimaux, tirés à son premier démarrage (`pandora-box-id.service`) et
+gardés sur la partition de données, dans `/var/lib/pandora-box-kiosk/id`
+(`kiosk.id_file`). Il distingue les bornes dans leurs journaux
+(`kiosk_id`), leurs rapports d'analyse (`kiosk.id`) et leurs exports de
+maintenance (`kiosk.txt`), et nommera la borne auprès de son serveur de
+mise à jour. Ce n'est pas un secret : l'écran d'attente l'affiche, par
+groupes de 8 chiffres, pour le noter dans la liste des bornes à
+l'installation.
+
+Sans `kiosk.name` dans la configuration, la borne est nommée d'après lui :
+`pandora-box-` et ses 8 premiers chiffres, par exemple
+`pandora-box-3f9ce1a7`.
+
+L'identifiant ne change plus ensuite : il survit aux redémarrages et aux
+mises à jour de l'image. Seul un fichier perdu ou endommagé, ou une
+nouvelle installation, donne à la borne un nouvel identifiant
+(`kiosk_id_created`, avec `replaced` quand le fichier était endommagé).
 
 ## Clé de maintenance { #maintenance-device }
 
@@ -43,7 +65,7 @@ montée :
 
 ```sh
 image/maintenance-key.sh /media/$USER/KEY            # toute borne
-image/maintenance-key.sh /media/$USER/KEY kiosk-1    # seulement kiosk.name = kiosk-1
+image/maintenance-key.sh /media/$USER/KEY kiosk-1    # seulement kiosk.name = kiosk-1, ou son identifiant
 ```
 
 écrit `pandora-box-maintenance/` sur la clé : une demande signée avec la clé
@@ -64,6 +86,7 @@ ses journaux dans `pandora-box-maintenance/<borne>-<date>/` et éjecte la clé
 | `hardware.txt`, `cpuinfo.txt`, `meminfo.txt`, `input-devices.txt` | Matériel et écrans, périphériques d'entrée |
 | `os-release.txt`, `cmdline.txt` | Version de l'image, ligne de commande du noyau |
 | `signatures.txt` | Jeu de signatures installé |
+| `kiosk.txt` | Nom et [identifiant](#identifier-of-the-kiosk) de la borne |
 
 Rien ne change sur la borne, et l'export ne contient ni clé, ni identifiant,
 ni rapport d'analyse. Une demande signée par une autre clé, trop ancienne,
@@ -86,6 +109,8 @@ redémarre la borne.
 | `signatures_installed`, `signatures_refused`, `signatures_not_newer` | Résultat d'une clé de mise à jour des signatures |
 | `signatures_changed` | Nouveau jeu de signatures chargé après une mise à jour en ligne |
 | `maintenance_refused` | Demande de maintenance refusée |
+| `kiosk_id_created` | [Identifiant de la borne](#identifier-of-the-kiosk) tiré : premier démarrage, ou `replaced` quand son fichier était endommagé |
+| `kiosk_id_unavailable` | Identifiant de la borne ni lu ni tiré : les entrées du journal n'en ont pas |
 | `device_suspicious_behavior` | Clé retirée (`removed`) ou énumérée à nouveau (`enumerated_again`) pendant son analyse : non vérifiée, ni nettoyée ni copiée ; `usb_device`, `busnum`, `devnum` de la clé au début de son analyse |
 | `usb_device_blocked` | Périphérique USB refusé par USBGuard (voir [Périphériques USB refusés](#refused-usb-devices)) |
 | `airgap_copied`, `airgap_failed`, `airgap_refused` | Copie d'une clé vers un serveur (voir [Copie vers un serveur](airgap.md)) |

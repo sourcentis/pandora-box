@@ -63,9 +63,10 @@ une par datagramme sur UDP. Cela convient aux récepteurs de lignes JSON
 (Logstash `json_lines`, Fluent Bit, Vector) et aux SIEM qui décodent le JSON
 d'un message brut.
 
-Chaque entrée contient `timestamp`, `level`, `kiosk` et `event`, puis les
-champs de l'événement. Les horodatages viennent de l'horloge de la borne,
-synchronisée par NTP dans le profil `online` ([Heure](build.md#time)).
+Chaque entrée contient `timestamp`, `level`, `kiosk`, `kiosk_id` et
+`event`, puis les champs de l'événement. Les horodatages viennent de
+l'horloge de la borne, synchronisée par NTP dans le profil `online`
+([Heure](build.md#time)).
 
 ## Tableaux de bord { #dashboards }
 
@@ -90,7 +91,8 @@ partie message (MSG) du message syslog.
 | `device_suspicious_behavior` | Une clé retirée ou énumérée à nouveau pendant son analyse | `behavior`, `node`, `usb_device`, `busnum`, `devnum` |
 | `usb_device_blocked` | Un périphérique USB refusé par USBGuard : clavier, adaptateur réseau, clé qui est aussi un clavier ([Périphériques USB refusés](logs.md#refused-usb-devices)) | `usb_id`, `model`, `serial`, `port`, `interfaces`, `kinds`, `composite`, `rule` |
 
-Chaque entrée contient aussi `timestamp` et `kiosk` (`kiosk.name`).
+Chaque entrée contient aussi `timestamp`, `kiosk` (`kiosk.name`) et `kiosk_id`
+([identifiant de la borne](logs.md#identifier-of-the-kiosk)).
 `report_id` relie les événements d'une clé entre eux, et à son rapport
 d'analyse. `device_verdict` ne contient jamais de nom de fichier ;
 `file_scanned` et `device_inserted` contiennent les noms des fichiers, le

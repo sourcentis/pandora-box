@@ -1,0 +1,38 @@
+[Unit]
+Description=PandoraBox identifier of the kiosk
+Documentation=https://github.com/sourcentis/pandora-box/blob/main/docs/logs.md
+# Drawn at the first boot and kept on the data partition, before the
+# services that name the kiosk in their logs: they pull it in (Wants=)
+RequiresMountsFor=/var/lib
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Prints the identifier, drawn when /var/lib/pandora-box-kiosk/id is
+# missing or damaged (kiosk.id_file)
+ExecStart=/usr/bin/pandora-box-id
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pandora-box-kiosk
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0022

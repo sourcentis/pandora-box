@@ -3,6 +3,9 @@ Description=PandoraBox copy of the verified keys to a server (airgap)
 Documentation=https://github.com/sourcentis/pandora-box/blob/main/docs/airgap.md
 Wants=network-online.target
 After=network-online.target
+# Identifier of the kiosk, named in every log entry
+Wants=pandora-box-id.service
+After=pandora-box-id.service
 
 [Service]
 # Copies the clean files that the kiosk staged for a key to the server

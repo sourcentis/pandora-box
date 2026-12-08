@@ -3,6 +3,9 @@ Description=PandoraBox log export to a SIEM
 Documentation=https://github.com/sourcentis/pandora-box/blob/main/docs/siem.md
 Wants=network-online.target
 After=network-online.target
+# Identifier of the kiosk, named in every log entry
+Wants=pandora-box-id.service
+After=pandora-box-id.service
 
 [Service]
 # Follows the log file of the kiosk and sends its entries to the SIEM
